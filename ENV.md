@@ -79,3 +79,11 @@ V2 본 학습은100epoch/patience20으로 시작해21epoch에서 정상 조기�
 ## 중단 원인 후속 정정 — 2026-11-08 사용자 확인
 
 V1 초기 작업 중단 원인은 **토큰 부족**으로 정정한다(2026-11-08 사용자 직접 확인). 이전의 원인 미확인 기록은 당시 점검 시점의 상태다. V2의21epoch 조기종료·검증best1 및 최종 모델/평가 수치는 그대로다.
+
+## V3 낮은 학습률 추가 실험 완료 — 2026-11-09 KST
+
+같은Python3.12.10/torch2.7.1+cu128/Ultralytics8.3.161 별도환경을 사용했으며 새 설치/다운로드/드라이버·시스템 변경은 없다. V2best에서SGD lr0.001/momentum0.9를명시했고초기3개그룹의실제설정을검사했다. 1epoch시험149.61초/ONNX gate 후본학습최대30epoch/patience10을시작해23epoch조기종료, best13epoch후보를standalone val로채택했다.
+
+V3학습·검증1298.0714161초, torch최대할당3140058624bytes/예약5031067648bytes. PT/ONNX1273장CPU FP32비교의mAP50차이−0.000023%p/mAP50-95차이−0.000006%p. 정적batch1/opset11/640/출력[1,19,8400] checker통과. 기존환경전체비트동일성검사와Hailo검증을뜻하지않는다.
+
+추가고정입력24장에ONNX batch1모델을검사할때 `predict(source=list,batch=1)`이리스트24장을한배치로묶는오류를발견해파일명한개씩호출했다. 수정후PT/ONNX500검출모두동일클래스IoU≥0.95대응. 이오류는별도reference생성에만있었고전체test는처음부터batch1로정상완료했다. 로그/정정근거는 `v3/logs/prepare_reference_first_attempt.log`, `metadata/reference_batch_fix.json`에보존했다.

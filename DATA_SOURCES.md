@@ -71,3 +71,7 @@ V2 YAML: `C:/fridge_project/v2/datasets/fridge15/data.yaml`. 원본 유지, 라�
 [원본v1](https://universe.roboflow.com/karel-cornelis-q2qqg/aicook-lcv4d/dataset/1) → Download → YOLOv8 → ZIP. 로그인이 필요하면 사용자가 직접 수행한다. v1 original-images 516장인지 확인하고 `C:/fridge_project/incoming/aicook_v1/`에 ZIP 원본을 보관한다. 에이전트 공개다운로드페이지 요청은HTTP403으로 막혔고 로그인 필요 여부는 확인 못함이다. 현재학습에는 포함하지 않는다. 새 파일이 와도 고정test를재분할하거나 현재학습에중간투입하지않는다.
 
 추가 확인: 정정된 원본 클래스에서 train 바나나/Lemon 각4상자(총8개)를 crop로 확인했다. 바나나 묶음·일부만 보이는 형태와 작은 상자가 섞여 있고 식물 종 확정은 하지 않았다. `v2/metadata/corrected_source_samples.*`에 표본을 보존한다. 최종 전체10,915장의 사본과 원본 SHA256, 이전판 이미지/분할/그룹 동일, 저장 라벨 float32 일치·정규화·ID0~14·그룹/해시 분할교집합0 검사를 통과했다(`final_data_integrity.json`).
+
+## V3 추가 학습에서의 사용 — 2026-11-09
+
+같은V2 이미지·라벨·분할·ID를추가미세조정에그대로사용했고새데이터를받거나기존데이터를바꾸지않았다. calib경로도 C:/fridge_project/v2/calib 그대로다. 최종V3전달물의hef_reference는calib24장을복사·letterbox640PNG로준비한별도추론비교자료이며학습/평가분할에추가하지않는다. 원본라벨기준15종이포함됐지만GT기반정확도평가는아니다. 출처/권리는원본과같고원본JPEG를보존했다.

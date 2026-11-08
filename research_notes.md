@@ -2,7 +2,7 @@
 
 조사일: **2026-11-08, 한국 시간** · 작성: Codex · 상태: **자료조사·명령 초안, 실행 검증 전**
 
-이 문서는 Raspberry Pi 5 8GB + **Hailo-8** + IMX708을 사용하는 대학 NPU 과제의 파이 B 담당 범위를 다룬다. 파이 A는 팀원이 얼굴 인식과 사용자 정보를 담당한다. 학습은 집 Windows/RTX 5070, 변환은 기존 Ubuntu 22.04 VM의 DFC 3.33.0/Model Zoo 2.17.0, 추론은 파이 B에서 수행하는 사용자 설명을 기준으로 했다. 이전 MechaDog 장비 구성을 적용하지 않았다.
+이 문서는 Raspberry Pi 5 8GB + **HAILO8L(사용자 정정)** + IMX708을 사용하는 대학 NPU 과제의 파이 B 담당 범위를 다룬다. 파이 A는 팀원이 얼굴 인식과 사용자 정보를 담당한다. 학습은 집 Windows/RTX 5070, 변환은 기존 Ubuntu 22.04 VM의 DFC 3.33.0/Model Zoo 2.17.0, 추론은 파이 B에서 수행하는 사용자 설명을 기준으로 했다. 이전 MechaDog 장비 구성을 적용하지 않았다.
 
 **수행 범위:** 공개 웹 문서·소스·메타데이터 열람과 이 문서 작성만 했다. 패키지 설치, 데이터셋·가중치·설치 파일 다운로드, 학습, 변환, 파이 접속, 계정 생성·로그인, 비밀번호·키·토큰 입력, 설정 변경, 외부 업로드는 하지 않았다. 아래 명령은 복사해 바로 실행하라는 뜻이 아니며, 다운로드·설치 단계는 용량과 범위를 확인하고 사용자 승인 후에만 실행해야 한다.
 
@@ -16,7 +16,7 @@
 
 COCO 사전학습 YOLOv8의 해당 5종은 **바나나·사과·오렌지·브로콜리·당근**이다. [공식 COCO 클래스 목록](https://github.com/ultralytics/ultralytics/blob/v8.3.161/ultralytics/cfg/datasets/coco.yaml)
 
-구현 방향은 **사전학습 가중치 → 기존 5종과 추가 식재료를 함께 포함한 데이터로 미세조정 → 하나의 최종 검출 모델 → Hailo-8 변환**이다. 기존 시각 특징을 재활용하므로 처음부터 학습하지 않는다. 다만 새 클래스만 학습하면 원래 5종이 자동 보존되는 것은 아니다. 특히 문서의 고정 후보인 Ultralytics 8.3.161은 클래스 수 변경 시 모델 구성을 다시 만들고, 이름·형태가 호환되는 가중치를 옮긴다. 호환되지 않는 분류 출력 가중치까지 그대로 보존한다고 가정하면 안 된다. [해당 버전 모델 생성·가중치 로드](https://github.com/ultralytics/ultralytics/blob/v8.3.161/ultralytics/nn/tasks.py)
+구현 방향은 **사전학습 가중치 → 기존 5종과 추가 식재료를 함께 포함한 데이터로 미세조정 → 하나의 최종 검출 모델 → Hailo-8L 변환**이다. 기존 시각 특징을 재활용하므로 처음부터 학습하지 않는다. 다만 새 클래스만 학습하면 원래 5종이 자동 보존되는 것은 아니다. 특히 문서의 고정 후보인 Ultralytics 8.3.161은 클래스 수 변경 시 모델 구성을 다시 만들고, 이름·형태가 호환되는 가중치를 옮긴다. 호환되지 않는 분류 출력 가중치까지 그대로 보존한다고 가정하면 안 된다. [해당 버전 모델 생성·가중치 로드](https://github.com/ultralytics/ultralytics/blob/v8.3.161/ultralytics/nn/tasks.py)
 
 따라서 **기존 5종도 상자 라벨이 있는 학습·평가 예제를 포함**하고, 냉장고 상단 시점에서 학습 전후 성능을 따로 비교한다. 필요한 이미지 수·기존 성능 보존 여부는 아직 측정하지 않았다. 아래 3절과 YAML은 기존 5종+추가 10종의 **후보 초안**으로 갱신했다. 추가 10종의 최종 선택, 설치·다운로드·학습 실행은 아직 하지 않았다.
 
@@ -178,7 +178,7 @@ almond; apple; apricot; artichoke; asparagus; avocado; banana; bean curd/tofu; b
 | Model Zoo 2.17 ↔ DFC 3.33.0 ↔ HailoRT 4.23.0 | **공식 변경 이력과 README가 일치** | [CHANGELOG v2.17](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/docs/CHANGELOG.rst), [README](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/README.rst) |
 | AI SW Suite 2025-10의 정확한 배포 패키지 구성 | 위 버전 조합은 확인. **2025-10 배포본 자체·VM 내부 설치 상태는 확인 못함** | 사용자 보고와 위 공개 문서만 대조, VM 접속 안 함 |
 | 컴파일 OS | Ubuntu 22.04 64비트가 v2.17 공개 요구사항에 있음 | [GETTING_STARTED](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/docs/GETTING_STARTED.rst) |
-| 타깃 | 실제 장치가 Hailo-8이면 `--hw-arch hailo8l` | [v2.17 CLI 정의](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/hailo_model_zoo/base_parsers.py) |
+| 타깃 | 사용자가 확인한 실제 장치 HAILO8L에 맞춰 `--hw-arch hailo8l` | [v2.17 CLI 정의](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/hailo_model_zoo/base_parsers.py) |
 | Hailo-8L 수업 명령 재사용 | `hailo8l`과 HEF를 그대로 혼용하지 않기. 장치 확인 후 타깃별 컴파일 | 같은 CLI가 두 아키텍처를 별도 선택값으로 정의 |
 | ONNX export 기준 | **opset 11, imgsz 640**를 v2.17 검출/분할 재학습 문서가 명시 | [detect](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/training/yolov8/README.rst), [seg](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/training/yolov8_seg/README.rst) |
 | Hailo 공식 재학습 환경 | v2.17 Dockerfile은 `hailo-ai/ultralytics` fork 사용. 해당 fork는 8.0.55, requirements는 torch 2.0.0 등 오래된 버전을 고정 | [Dockerfile](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/training/yolov8/Dockerfile), [fork 버전](https://github.com/hailo-ai/ultralytics/blob/main/ultralytics/__init__.py), [requirements](https://github.com/hailo-ai/ultralytics/blob/main/requirements.txt) |

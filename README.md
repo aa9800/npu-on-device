@@ -9,6 +9,6 @@
 - [research_notes.md](research_notes.md): 조사 근거·Hailo 변환 초안. 과거 HAILO8 성능표와 후보 ID는 최신 HANDOFF와 구분한다.
 - [작업일지](Work_Logs/README.md): 요청·결정·실제 수행·검증 한계.
 
-**집 PC 작업 완료:** 공개 LVIS+Bangladesh 자료로 YOLOv8n15종 학습·평가·ONNX export를 완료했다. 라벨 매핑 오류가 있던 V1 수치는 철회했고 **V2 정정본**만 최종 결과로 사용한다. V2는21epoch에서 조기종료했고 검증best는1epoch다. 고정test1273장 기준 전체15종 mAP50 **33.34%**, mAP50-95 **19.33%**; 기존COCO5종 평균AP50 **17.38→47.64%**. PT/ONNX 차이는0.00001%p 미만이다.
+**추가 학습까지 완료(2026-11-09):** V2정정데이터를 그대로 쓰고 낮은 학습률로 V3를 추가 학습했다. 23epoch 조기종료/best13epoch 후보가 동일val에서 개선돼 채택됐다. 고정test1273장·640입력 기준 mAP50 **33.34→33.55%**, mAP50-95 **19.33→19.72%**로 소폭 개선됐다. 기존COCO5종 평균AP50은 **17.38%(학습 전)→47.93%**다. 일부클래스는V2보다낮고레몬·가지·파프리카는여전히약하다.
 
-[RESULTS.md](RESULTS.md)에 클래스별 수치·학습 이력·한계·파일 경로/체크섬을 기록했다. 레몬·가지·파프리카는 약하고 실제 냉장고 품질은 아직 검증하지 않았다. 최종 모델은 `C:/fridge_project/v2/deliverables/`, 캘리브레이션1024JPEG는 `C:/fridge_project/v2/calib/`다. Git에는 작은 문서만 저장한다. 다음 단계는 사용자 노트북VM에서 **hailo8l** 컴파일·양자화 정확도 확인이며 집 PC에서는 수행하지 않았다.
+최종 [RESULTS](RESULTS.md), [추가 실험](EXPERIMENTS.md), [VM 변환 확인 순서](VM_CHECK.md)를본다. 최종모델은 `C:/fridge_project/v3/deliverables/`, 전달ZIP은 `C:/fridge_project/v3/handoff_fridge15_hailo8l.zip`, calib1024JPEG는기존 `C:/fridge_project/v2/calib/`다. 고정24입력과PT/ONNX기대출력도준비했다. 실제HEF컴파일·양자화정확도·파이실영상성능은미확인이다. Git에는작은문서만저장한다. 기존V2모델/자료는보존했다.

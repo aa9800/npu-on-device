@@ -1,166 +1,168 @@
-# YOLOv8n 과채류 전이학습 실제 결과 — V2 라벨 정정
+# 냉장고 과채류 YOLOv8n 최종 결과 — 추가 학습 후보 채택
 
-기록: 2026-11-08 23:23 KST · 집 Windows/RTX5070 · 컴파일 타깃 **HAILO8L(`hailo8l`)**. 이 문서 수치는 V2의 실제 실행 로그/JSON/CSV에서 가져왔다. V1은 Green Banana 매핑 누락 및 Lemon 라벨 제외로 이전 평가 수치를 철회했다. V2는 이미지·분할·그룹·클래스ID를 그대로 유지하고 원본 XML로 라벨만 정정했다. 예측 상자를 정답으로 사용하지 않았다. HEF 컴파일·파이 실행 결과는 아니다.
+사용자 후속 승인:2026-11-08 · 집 Windows/RTX5070 · 목표 **HAILO8L(`hailo8l`)**. V3는 같은 YOLOv8n을 낮은 학습률로 추가 미세조정한 단계 이름이며, 데이터는 라벨 정정본 V2 그대로다. HEF 컴파일·파이 실행 결과는 아니다.
+
+**최종 선택: V3 low-LR candidate**. val1410장으로 선택을 확정하고, 그다음 test1273장을 평가했다. 기존V2 모델/로그/ZIP은 보존했다. V1의 라벨 오류 평가 수치는 철회 상태다. [실험 기록](EXPERIMENTS.md), [환경](ENV.md), [데이터 출처](DATA_SOURCES.md), [현재 상태](STATE.md), [VM 변환 확인 순서](VM_CHECK.md).
 
 ## 데이터와 고정 평가 조건
 
-공개 LVIS subset + Bangladesh v1을 감사·정제한 **15종**이다. aicook은 공개 다운로드 접근 제한으로 사용하지 않았다. [출처·라이선스·정제·분할 상세](DATA_SOURCES.md), [실제 환경](ENV.md).
+공개LVIS subset+Bangladesh v1을 사용했고 aicook은 미사용이다. 클래스ID0~14·이미지·라벨·분할·calib는 V2와 동일하며 추가 설치/다운로드가 없다. 모든15종은 train50상자 이상이다.
 
-| 분할 | 이미지 | 분할 그룹 | 용도 |
-|---|---:|---:|---|
-| train | 7,208 | 5,248 | 학습·train만 증강 |
-| val | 1,410 | 880 | best 선택·조기종료 |
-| test | 1,273 | 613 | 고정 최종 평가·선택/튜닝에 미사용 |
-| calib | 1,024 | 713 | 학습/평가와 분리한 실제 JPEG |
+| 분할 | 이미지 | 그룹 | 상자 | 용도 |
+|---|---:|---:|---:|---|
+|train|7,208|5,248|141,762|train만 증강|
+|val|1,410|880|21,707|best·조기종료·후보 선택|
+|test|1,273|613|18,442|선택 확정 후 비교|
+|calib|1,024|713|21,300|학습/평가 미사용|
 
-그룹/해시 기준 분할 교집합은 0이다. pHash≤4·영상ID·수동 원본식별자로 묶었으며 모든 실제 장소/배경 중복을 완전히 제거했다는 뜻은 아니다. 캘리브레이션 1,024장 중312장은 한 영상에서 나와 독립 장면1,024개와 다르다. 원본/사본/분할 manifest와 체크섬은 로컬에 보존한다.
+그룹/해시 분할 교집합0과 원본/사본·저장 라벨 검사 기록을 유지한다. 모든 실제 장소/배경 중복을 제거했다는 뜻은 아니다. V1 test표본을 본 뒤 원본XML로 Green Banana/Lemon매핑 버그를 고쳤으므로 **완전 블라인드인 신규 외부 평가가 아니다**. 예측을GT로 쓰지 않았다. COCO사전학습과 LVIS 원천 이미지 겹침 목록 대조는 미수행이다.
 
-test 평가는 모든 모델에서 **1,273장 전체**, 입력640×640 고정, batch1, FP32, confidence 하한0.001, 클래스별 NMS IoU0.7, max_det300, rect=False를 사용했다. AP는 정답 매칭 IoU0.50:0.95에서 계산한다. P/R은 confidence0.25 고정 수치가 아니라 Ultralytics의 전체 PR 곡선에서 평균 F1이 최대인 운영점이다. 혼동행렬은 별도 confidence0.25·정답 매칭 IoU0.45다. confidence 하한·NMS IoU·정답 매칭 IoU는 서로 다른 값이다.
+최종15종 PT/ONNX는 **동일1273장/CPU/FP32/640×640/batch1/conf하한0.001/NMS IoU0.7/max_det300/rectFalse**. AP의 정답 매칭 IoU는0.50:0.95다. P/R은 PR곡선에서 최대 평균F1 운영점이며 conf0.25 고정 수치가 아니다. 혼동행렬은 conf0.25·매칭IoU0.45다. test중2장은 GT300개 초과(최대405개)로 max_det300의 제약이 있다. 최종 점수를 보고 임계값을 바꾸지 않았다.
 
-test 중2장은 정답 상자가300개보다 많고 최대405개다. 모든 비교에서 max_det300을 고정했으므로 이 밀집 장면의 재현율 상한에 영향을 준다. 결과를 본 뒤 max_det를 올려 점수를 선택하지 않았다. 다만 V1의 test 예측 표본을 열람한 뒤 매핑 버그를 발견해 데이터 파이프라인을 정정하고 재학습했다. 따라서 이번 V2 test는 완전히 블라인드인 신규 외부 평가가 아니다. 모델 선택은 V2 val로만 했으며, 오류 정정에는 원본 XML만 사용했다.
+## 추가 실험의 선택 규칙과 검증 결과
 
-## 클래스별 실제 데이터 수
+V2는 auto설정이 SGD/lr0.01을 선택했고 학습률 상승과 함께 검증값이 낮아졌다. 원인을 확정하지 않고 V2best에서 SGD0.001 실험1회를 수행했다. auto는 수동lr0를 무시하므로 SGD를 명시했다. [설치된8.3.161과 같은 버전 소스](https://github.com/ultralytics/ultralytics/blob/v8.3.161/ultralytics/engine/trainer.py), [공식 학습 문서](https://docs.ultralytics.com/modes/train/).
 
-아래 값은 **상자 수**, 괄호 안은 해당 클래스가 있는 **이미지 수**다. 원본63/22종에서 라벨 숫자까지 새 ID0~14로 매핑했다. 선택15종 전체가 train50상자 이상이며 val/test/calib에도 예제가 있다.
+**사전 고정 규칙:** 기존/후보를 같은val1410장/GPU FP32/batch16/640/conf0.001/NMS IoU0.7/max_det300/rectFalse로 별도 평가한다. 후보 fitness(0.1×mAP50+0.9×mAP50-95)가 기존보다1e-6초과 높을 때만 채택한다. 이 standalone값끼리 비교하며 학습CSV값을 섞지 않는다. test수치는 선택에 미사용이다.
 
-train/val/test 상자는 float32 행 기준 중복을 제거한 V2 실사용 수다. 정정 전 V1의 상자 수와 다르다. calib는 학습에 사용하지 않는 원본 정답 분포 참고값이다. BD Green Banana는banana, 저자Lemon은lemon으로 반영했다. Lemon의 실제 식물 종은 확인 못함이며 데이터 저자 분류를 따른다.
-
-| ID | 클래스 | train 상자(이미지) | val 상자(이미지) | test 상자(이미지) | calib 상자(이미지, 학습 미사용) |
-|---:|---|---:|---:|---:|---:|
-| 0 | apple | 11,511 (842) | 1,897 (111) | 1,657 (85) | 2,411 (181) |
-| 1 | banana | 34,020 (1,250) | 4,131 (184) | 4,227 (223) | 8,759 (277) |
-| 2 | orange | 8,337 (561) | 2,031 (101) | 800 (65) | 1,893 (104) |
-| 3 | broccoli | 8,493 (910) | 1,418 (156) | 1,032 (117) | 1,253 (134) |
-| 4 | carrot | 16,782 (1,477) | 2,106 (339) | 1,668 (336) | 438 (218) |
-| 5 | tomato | 15,519 (1,873) | 3,654 (647) | 3,364 (579) | 1,535 (203) |
-| 6 | cucumber | 11,455 (1,215) | 1,060 (135) | 1,049 (212) | 676 (123) |
-| 7 | eggplant | 3,942 (842) | 497 (340) | 598 (162) | 585 (175) |
-| 8 | bell_pepper | 6,157 (663) | 399 (36) | 382 (61) | 9 (9) |
-| 9 | lemon | 5,436 (1,117) | 938 (411) | 908 (225) | 746 (226) |
-| 10 | strawberry | 2,908 (227) | 341 (35) | 636 (31) | 556 (46) |
-| 11 | mushroom | 4,254 (273) | 803 (57) | 387 (31) | 817 (47) |
-| 12 | potato | 4,910 (477) | 1,051 (276) | 739 (142) | 629 (204) |
-| 13 | onion | 7,370 (461) | 995 (81) | 636 (62) | 814 (48) |
-| 14 | cabbage | 668 (276) | 386 (164) | 359 (186) | 179 (71) |
-
-## 학습 설정·실제 시간
-
-- 학습 이력: 공식 COCO yolov8n.pt에서 시작한 V1은95epoch로 종료됐지만 라벨 매핑 오류를 발견했다. V2는 V1의 **마지막95epoch last.pt**를 시작점으로 동일 YOLOv8n/15종을 추가 미세조정했다. V1의 잘못된 검증 점수로 V2 초기 모델을 고르지 않고 마지막 체크포인트를 사용했다. V2 시험본은 본 학습 시작점에 사용하지 않았다.
-- V1 초기 작업 중단 원인은 **토큰 부족**으로 정정한다(2026-11-08 사용자 직접 확인). 이전의 원인 미확인 기록은 당시 점검 시점의 상태다. V2의21epoch 조기종료·검증best1 및 최종 모델/평가 수치는 그대로다.
-- V2 선행 시험: 1epoch / batch8 / workers0 / FP32. 학습·검증 155.18초, ONNX export·checker 통과. 시험 mAP는 최종 성능으로 사용하지 않는다.
-- V2 추가 미세조정: epochs100 시작, patience20, batch8, imgsz640, workers4, amp=False, seed0, deterministic=True, Ultralytics 기본 optimizer/증강. 추가 모션 블러 실험은 하지 않았다. 정확한 실제 전체 args는 `runs/detect/fridge15_n_100/args.yaml`.
-- V2 단계 실제 완료 **21 epoch** (이전 V1 학습95epoch와 별도), 검증 fitness `0.1×mAP50 + 0.9×mAP50-95` 최고 epoch **1**. patience20 동안 최고값 갱신이 없어21epoch에서 정상 조기종료했다. 최종 best는 V1 마지막95epoch에 V2 1epoch가 반영된 모델이다. test로 모델 선택/하이퍼파라미터 튜닝을 하지 않았다.
-- V2 단계 학습·검증 시간(이전 V1 단계 제외) **1192.48초 (0.331시간)**. export/후속 test 평가 시간은 별도다. 이전 V1의 실행 시간과 중단 공백은 이 V2 시간에 포함하지 않는다.
-- 학습/검증 기록 합계: V1 6642.14초 + V2 1192.48초 = **7834.62초 (2.176시간)**. 두 선행1epoch 시험·다운로드·export·test 평가·비활성 공백과 V1 중단 당시 유실 계산 시간은 제외한 합계다. V1 중단 전 전체 메모리 최고값은 확인 못함이다.
-- torch 최대 할당 메모리 **3,152,319,488 bytes**, 최대 예약 메모리 **5,031,067,648 bytes**. nvidia-smi의 전체 VRAM 점유와 구분한다. V2 학습 프로세스에서 측정했다.
-- 실제 실행: `C:/fridge_project/.venv-fridge/Scripts/python.exe C:/fridge_project/v2/scripts/train_pipeline.py smoke`, 이어 `.../train_pipeline.py main`.
-
-## 최종 test 성능 — 15종
-
-아래 지표는 모두 **%**, 실측 test 결과다. PT와 ONNX의 최종 전체 평가는 CPU에서 같은 설정을 사용했다. 실제 파이 FPS나 Hailo 양자화 정확도를 나타내지 않는다.
-
-| 형식 | P | R | mAP50 | mAP50-95 | 평가 시간(초) |
+| 검증 모델 | P(%) | R(%) | mAP50(%) | mAP50-95(%) | fitness |
 |---|---:|---:|---:|---:|---:|
-| pt | 41.02 | 38.92 | 33.33889 | 19.33428 | 49.18 |
-| onnx | 41.02 | 38.92 | 33.33890 | 19.33427 | 44.70 |
+|기존V2|39.85|39.95|33.19|19.57|0.209364530|
+|추가 학습 후보|41.29|40.26|34.42|20.50|0.218897171|
 
-ONNX−PT 차이: mAP50 **+0.000007 %p**, mAP50-95 **-0.000008 %p**.
+판정: **추가 학습 후보 채택**, fitness차이 **+0.009532641**. 선택 근거는 `C:/fridge_project/v3/metadata/selection.json`에 보존한다.
 
-| ID | 클래스 | P | R | AP50 | AP50-95 |
+## 학습 이력·시간·메모리
+
+1. V1: 공식COCO yolov8n.pt에서95epoch 학습 후 매핑 오류 발견, 평가 수치 철회. 초기 중단 원인은 사용자 확인 **토큰 부족**이며79epoch 체크포인트에서 복원했다. 중단 때 유실된 부분 계산·공백 시간은 확인 못함이다.
+2. V2: V1마지막95epoch last.pt에서 정정 라벨로21epoch 추가 학습, valbest1epoch. 시험 가중치를 본 학습에 쓰지 않았다.
+3. V3: V2 최종best에서 추가 미세조정. 선행1epoch 학습·검증 **149.61초**, opset11 ONNX gate통과. 시험본을 버리고 다시 V2best에서 본 학습했다.
+
+- V3설정: **SGD lr0=0.001/momentum0.9/lrf0.01/warmup_epochs3/warmup_bias_lr0.0**, epochs30 시작/patience10/batch8/640/workers4/FP32/seed0/deterministicTrue. 기본train증강, 추가 모션블러 실험 없음. 실제 초기3개 optimizer그룹의 lr0.001/momentum0.9를 확인했다.
+- V3 실제완료 **23epoch**, 학습CSV상 후보best **13epoch**. 최종 채택 여부는 위 standalone val판정이다. 전체 실제 인자는 `C:/fridge_project/v3/runs/detect/low_lr_30/args.yaml`.
+- V3 학습·검증 **1298.07초 (0.361시간)**. torch최대할당 **3,140,058,624bytes**, 최대예약 **5,031,067,648bytes**. nvidia-smi 전체VRAM점유와 다른 지표다.
+- V1기록6642.14초+V2 1192.48초+V3 1298.07초 = **9132.69초 (2.537시간)**. 선행시험·별도평가·export·다운로드·비활성공백과V1중단 유실계산 제외. V1중단 전 전체peak메모리는 확인 못함이다.
+
+## 최종 test 전체15종
+
+지표는 모두%다. 시간은 이PC의 평가 전체시간이며 파이/Hailo FPS가 아니다. V2참고행은 사후 비교로, 후보 선택에 쓰지 않았다.
+
+| 모델 | P | R | mAP50 | mAP50-95 | 평가초 |
+|---|---:|---:|---:|---:|---:|
+|이전V2 PT(참고)|41.02|38.92|33.33889|19.33428|49.18|
+|최종PT|41.06|38.94|33.55209|19.71610|48.68|
+|최종ONNX|41.06|38.94|33.55207|19.71610|44.59|
+
+ONNX−PT 차이: mAP50 **-0.000023%p**, mAP50-95 **-0.000006%p**.
+
+|ID|클래스|P|R|AP50|AP50-95|
 |---:|---|---:|---:|---:|---:|
-| 0 | apple | 57.19 | 55.46 | 53.43 | 37.52 |
-| 1 | banana | 41.38 | 45.56 | 37.57 | 20.50 |
-| 2 | orange | 59.51 | 59.50 | 58.59 | 43.11 |
-| 3 | broccoli | 51.27 | 58.72 | 55.00 | 32.93 |
-| 4 | carrot | 39.84 | 37.11 | 33.54 | 18.05 |
-| 5 | tomato | 47.28 | 54.61 | 46.26 | 23.81 |
-| 6 | cucumber | 43.98 | 23.42 | 27.90 | 12.62 |
-| 7 | eggplant | 36.18 | 22.07 | 20.78 | 7.80 |
-| 8 | bell_pepper | 23.27 | 21.47 | 13.33 | 7.88 |
-| 9 | lemon | 18.62 | 34.91 | 14.91 | 6.94 |
-| 10 | strawberry | 44.14 | 33.30 | 29.58 | 18.46 |
-| 11 | mushroom | 31.25 | 26.10 | 19.88 | 11.45 |
-| 12 | potato | 22.41 | 49.26 | 23.38 | 11.48 |
-| 13 | onion | 25.87 | 25.47 | 17.87 | 9.50 |
-| 14 | cabbage | 73.18 | 36.77 | 48.06 | 27.94 |
+|0|apple|59.75|52.99|52.37|37.36|
+|1|banana|41.24|46.79|38.07|21.06|
+|2|orange|53.98|61.88|57.81|43.72|
+|3|broccoli|52.06|59.59|56.76|34.24|
+|4|carrot|41.27|41.37|34.57|18.65|
+|5|tomato|44.84|55.92|46.33|24.04|
+|6|cucumber|41.62|34.32|30.12|14.44|
+|7|eggplant|37.24|19.15|19.14|6.75|
+|8|bell_pepper|21.69|20.68|12.99|7.58|
+|9|lemon|17.15|23.35|12.15|6.37|
+|10|strawberry|42.55|35.85|27.22|16.88|
+|11|mushroom|35.11|20.67|21.17|12.20|
+|12|potato|27.39|43.44|23.67|11.99|
+|13|onion|27.24|27.99|19.19|10.34|
+|14|cabbage|72.76|40.11|51.71|30.13|
 
-AP50-95가 낮은 세 클래스: lemon 6.94%, eggplant 7.80%, bell_pepper 7.88%. 원인을 확정하는 별도 오검출 전수 분석은 하지 않았다. 작은/가린/조리된 물체, 영상 장면 편중과 라벨 누락 등이 가능한 원인이며 검증된 인과관계가 아니다.
+V2 대비 AP50-95가 낮아진 클래스: apple, eggplant, bell_pepper, lemon, strawberry. 전체 평균의 소폭 개선이 모든 클래스의 개선을 뜻하지 않는다. 이 test 결과로 후보를 다시 선택하거나 재튜닝하지 않았다.
 
-약한 클래스의 데이터 조건(원인 확정이 아닌 진단 단서):
+AP50-95가 낮은3종: lemon 6.37%, eggplant 6.75%, bell_pepper 7.58%. 전수 오검출 검사·원인 인과관계 확정은 미수행이다.
 
-- lemon: train 분할그룹 244개, test 정답의 사진면적 비율 중앙값 1.422%, 사진면적1% 미만 상자 비율 27.4%. 작은 물체 비중·촬영 장면 다양성의 영향을 후속 오검출 표본으로 확인해야 한다.
-- eggplant: train 분할그룹 47개, test 정답의 사진면적 비율 중앙값 2.001%, 사진면적1% 미만 상자 비율 17.9%. 작은 물체 비중·촬영 장면 다양성의 영향을 후속 오검출 표본으로 확인해야 한다.
-- bell_pepper: train 분할그룹 283개, test 정답의 사진면적 비율 중앙값 0.389%, 사진면적1% 미만 상자 비율 76.7%. 작은 물체 비중·촬영 장면 다양성의 영향을 후속 오검출 표본으로 확인해야 한다.
+- lemon: train그룹244개, test상자 사진면적 중앙값1.422%, 면적1%미만 비율27.4%. 원인 확정이 아닌 진단 단서다.
+- eggplant: train그룹47개, test상자 사진면적 중앙값2.001%, 면적1%미만 비율17.9%. 원인 확정이 아닌 진단 단서다.
+- bell_pepper: train그룹283개, test상자 사진면적 중앙값0.389%, 면적1%미만 비율76.7%. 원인 확정이 아닌 진단 단서다.
 
-## 기존 COCO5종 학습 전후 비교
+## 클래스별 실사용 데이터
 
-V1의 이전 비교 수치는 라벨 오류 때문에 철회했으며 이 표는 정정된 V2 GT로 다시 평가한 값이다. 원본80종 모델은 원래 COCO ID(apple47/banana46/orange49/broccoli50/carrot51)로 GT를 변환하고 예측도 이5종만 필터했다. 학습 모델도 같은 이미지와5종 GT/예측만 사용했다. 전체1,273장·GPU FP32·batch1·동일 전처리/임계값으로 비교했다. 전체15종 모델 평가 표와 평가 클래스 범위가 다르다.
+상자수(이미지수). train/val/test는float32중복제거 후 실제저장값, calib는 학습미사용 정답 분포 참고다.
 
-| 클래스 | 전 AP50 | 후 AP50 | 전 AP50-95 | 후 AP50-95 |
-|---|---:|---:|---:|---:|
-| apple | 10.12 | 53.43 | 7.60 | 37.54 |
-| banana | 11.09 | 37.57 | 5.55 | 20.51 |
-| orange | 23.89 | 58.67 | 19.23 | 43.10 |
-| broccoli | 27.63 | 55.00 | 16.15 | 32.94 |
-| carrot | 14.19 | 33.51 | 7.88 | 18.05 |
-| **5종 평균** | **17.38** | **47.64** | **11.28** | **30.43** |
+|ID|클래스|train|val|test|calib|
+|---:|---|---:|---:|---:|---:|
+|0|apple|11,511 (842)|1,897 (111)|1,657 (85)|2,411 (181)|
+|1|banana|34,020 (1,250)|4,131 (184)|4,227 (223)|8,759 (277)|
+|2|orange|8,337 (561)|2,031 (101)|800 (65)|1,893 (104)|
+|3|broccoli|8,493 (910)|1,418 (156)|1,032 (117)|1,253 (134)|
+|4|carrot|16,782 (1,477)|2,106 (339)|1,668 (336)|438 (218)|
+|5|tomato|15,519 (1,873)|3,654 (647)|3,364 (579)|1,535 (203)|
+|6|cucumber|11,455 (1,215)|1,060 (135)|1,049 (212)|676 (123)|
+|7|eggplant|3,942 (842)|497 (340)|598 (162)|585 (175)|
+|8|bell_pepper|6,157 (663)|399 (36)|382 (61)|9 (9)|
+|9|lemon|5,436 (1,117)|938 (411)|908 (225)|746 (226)|
+|10|strawberry|2,908 (227)|341 (35)|636 (31)|556 (46)|
+|11|mushroom|4,254 (273)|803 (57)|387 (31)|817 (47)|
+|12|potato|4,910 (477)|1,051 (276)|739 (142)|629 (204)|
+|13|onion|7,370 (461)|995 (81)|636 (62)|814 (48)|
+|14|cabbage|668 (276)|386 (164)|359 (186)|179 (71)|
 
-AP50-95 하락 클래스: 이 고정 test 비교에서는 없음. 다른 실제 냉장고 환경에서도 유지된다는 보장은 아니다. COCO 원천 학습/평가 겹침 목록 대조는 미수행이며 이미지·라벨 정의 차이도 있어 이5종의 보편 성능으로 일반화하지 않는다.
+## 기존 COCO5종 전후
 
-## 혼동행렬 요약
+같은1273장·해당5종GT/예측만·GPU FP32/batch1/640/conf0.001/NMS IoU0.7/max_det300/rectFalse. 원본80종 모델은COCO ID apple47/banana46/orange49/broccoli50/carrot51로GT를변환했다. 학습전baseline은같은데이터/조건에서이미실행한고정결과를재사용한다. 전체15종표와클래스범위가다르다.
 
-confidence0.25·매칭IoU0.45에서 많이 혼동한 정답→예측 상위 쌍:
+|클래스|COCO전AP50|V2 AP50|최종AP50|COCO전AP50-95|V2 AP50-95|최종AP50-95|
+|---|---:|---:|---:|---:|---:|---:|
+|apple|10.12|53.43|52.39|7.60|37.54|37.36|
+|banana|11.09|37.57|38.09|5.55|20.51|21.07|
+|orange|23.89|58.67|57.83|19.23|43.10|43.73|
+|broccoli|27.63|55.00|56.76|16.15|32.94|34.24|
+|carrot|14.19|33.51|34.58|7.88|18.05|18.66|
+|**5종평균**|17.38|47.64|47.93|11.28|30.43|31.01|
 
-- tomato → carrot: 39개
-- lemon → orange: 30개
-- carrot → tomato: 30개
-- apple → lemon: 30개
-- strawberry → tomato: 28개
+V2 대비 기존5종의 AP50-95 하락: apple.
 
-배경으로 누락(FN) 합계 10,200개, 배경에 대한 오검출(FP) 합계 8,606개. 원본 행렬/PR/F1 곡선과 표본은 `C:/fridge_project/v2/runs/eval/pt/`와 `metadata/eval_pt.json`에 보존했다.
+사전학습 대비AP50-95 하락 클래스: 이test에서는없음. 특정 공개분할 비교이며 보편성능으로 일반화하지 않는다.
 
-## ONNX·로컬 전달 파일
+## 혼동행렬
 
-실제 export: `format=onnx imgsz=640 opset=11 batch=1 dynamic=False half=False simplify=False nms=False device=cpu`. checker 통과, 입력 `images: [1,3,640,640]`, 출력 `output0: [1,19,8400]`.
+conf0.25/매칭IoU0.45에서 정답→예측 상위쌍:
 
-| 파일 | 로컬 경로 | bytes | SHA256 |
+- lemon → orange: 47개
+- tomato → carrot: 43개
+- strawberry → tomato: 37개
+- apple → orange: 30개
+- bell_pepper → tomato: 29개
+
+FN합계10,196, FP합계8,353. 원본행렬/PR/F1곡선/표본은 `C:/fridge_project/v3/runs/eval/pt/`에 보존한다.
+
+## ONNX·전달 파일
+
+실제export: `format=onnx imgsz=640 opset=11 batch=1 dynamic=False half=False simplify=False nms=False device=cpu`. checker통과, static FP32 `images[1,3,640,640]` → `output0[1,19,8400]`.
+
+|파일|로컬경로|bytes|SHA256|
 |---|---|---:|---|
-| best.pt | `C:\fridge_project\v2\deliverables\best.pt` | 6,229,674 | `359832a4249a6b678126df97ec54dc04e091d642090e09a68979faeca6ee0616` |
-| best.onnx | `C:\fridge_project\v2\deliverables\best.onnx` | 12,249,366 | `56bac60a7afcc407e57765ae0cfb8b4077a8e293f7ef3e1a4f9c70df4b135140` |
-| data.yaml | `C:\fridge_project\v2\deliverables\data.yaml` | 334 | `3d77c489b6cf734f8622d2ae320092340b52c0a0c25d656fe836803c3fb9de75` |
+|best.pt|`C:\fridge_project\v3\deliverables\best.pt`|6,229,866|`a3d6c27d5760cc60eca4d68d719c96bb80d19d4bd57aa624b06eff36a29cce7d`|
+|best.onnx|`C:\fridge_project\v3\deliverables\best.onnx`|12,249,366|`ff7157ea20cab83498fd9a540a4eaebb0101ecb563b0d5e81974985d0791af16`|
+|data.yaml|`C:\fridge_project\v3\deliverables\data.yaml`|334|`3d77c489b6cf734f8622d2ae320092340b52c0a0c25d656fe836803c3fb9de75`|
 
-- 클래스 ID 확인표: `C:/fridge_project/v2/deliverables/classes.json`.
-- 캘리브레이션 JPEG 폴더: **`C:/fridge_project/v2/calib/`**. 학습 데이터 원본 전체를 VM으로 옮길 필요는 없다.
-- 원 학습 체크포인트: `C:/fridge_project/v2/runs/detect/fridge15_n_100/weights/best.pt`, `last.pt`.
-- 데이터 YAML: `C:/fridge_project/v2/datasets/fridge15/data.yaml`. 전달용 data.yaml의 path는 Windows 학습 경로이므로 다른 PC에서 재학습/평가할 때 바꿔야 한다. Hailo 컴파일의 `--classes 15`와 라벨 순서는 유지한다.
-- 상세 실행 결과 JSON/분할 manifest/고정 패키지/로그는 `C:/fridge_project/v2/metadata/`, `logs/`, 실행 스크립트는 `scripts/`.
+- 클래스확인표: `C:/fridge_project/v3/deliverables/classes.json`.
+- **calib는 기존 그대로 `C:/fridge_project/v2/calib/`의1024JPEG/136,392,500bytes**. 713그룹이며312장이 한BD영상이다. 파프리카9장 등 편중과 실제 냉장고 대표성 한계가 있다.
+- 전달용ZIP: `C:/fridge_project/v3/handoff_fridge15_hailo8l.zip`(모델·문서·근거·calib·고정비교입력 포함). 실제크기/해시는 `v3/metadata/transfer_archive.json`에기록한다.
+- data.yaml의path는 V2 Windows학습경로다. 다른PC재학습/평가시 실제데이터경로로 바꾼다. HEF컴파일에 원본train전체를 옮길 필요는 없다.
+- 기존V2파일/ZIP과 공개원본은 보존한다. Git에는 작은문서만 저장한다.
 
-원본 가중치에서 다시 학습할 때의 CLI 초안(완료된 run 이름을 재사용하지 않는다):
+실제실행: `C:/fridge_project/.venv-fridge/Scripts/python.exe C:/fridge_project/v3/scripts/low_lr.py pipeline`. 단계별로그/JSON은 v3의logs/metadata에보존한다. 완료run폴더를 재사용하지 않는다.
 
-```powershell
-$env:YOLO_CONFIG_DIR = 'C:/fridge_project/yolo_config'
-$env:YOLO_AUTOINSTALL = 'false'
-$env:CUBLAS_WORKSPACE_CONFIG = ':4096:8'
-& 'C:/fridge_project/.venv-fridge/Scripts/yolo.exe' detect train model=C:/fridge_project/weights/yolov8n.pt data=C:/fridge_project/v2/datasets/fridge15/data.yaml imgsz=640 epochs=100 patience=20 batch=8 device=0 workers=4 amp=False seed=0 deterministic=True project=C:/fridge_project/v2/runs/detect name=new_run
-& 'C:/fridge_project/.venv-fridge/Scripts/yolo.exe' export model=C:/fridge_project/v2/deliverables/best.pt format=onnx imgsz=640 opset=11 batch=1 dynamic=False half=False simplify=False nms=False device=cpu
-```
-
-위의 새 학습 명령은 실행하지 않았다. 실제 V2는 앞서 기록한 V1 last.pt를 시작점으로 썼다. 실제 실행 스크립트와 전체 args.yaml은 로컬에 보존한다. 전체15종 test 재평가 조건은 이 문서 첫 절의 고정값을 따른다.
-
-노트북 VM에서 나중에 실행할 초안(여기서는 미실행):
+노트북VM에서 실행할 초안(집PC미실행):
 
 ```bash
 hailomz parse yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l
 hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classes 15 --calib-path /work/fridge/calib
 ```
 
+## HEF 비교를 위한 고정 입력
 
-전달용 로컬 ZIP(모델·문서·calib1024JPEG, 약154MB): **`C:/fridge_project/v2/handoff_fridge15_hailo8l.zip`**. 원본 학습 데이터/가상환경은 미포함이며 Git에 올리지 않는다. ZIP의 실제 크기·SHA256·CRC 검사 결과는 `C:/fridge_project/v2/metadata/transfer_archive.json`에 기록한다.
+calib에서 고른24장을 별도640PNG로 준비했다. 원본라벨 기준15종이 포함되며 학습/val/test에 추가하지 않았다. conf0.25/NMS IoU0.7/max_det300/CPU/FP32에서 PT와ONNX의500검출이 동일클래스 IoU≥0.95로 모두 대응됐다. GT기반 정확도나 HEF성공 판정은 아니다. 이미지·전처리·기대좌표는 전달물의 `hef_reference/`, 실제요약은 `v3/metadata/hef_reference_summary.json`, 비교절차는 [VM_CHECK.md](VM_CHECK.md)를 본다.
 
-## 남은 한계·미수행
+## 한계·미수행
 
-- 직접 촬영·실제 냉장고/손 이동 영상은 없고 aicook도 미포함. 정지 공개 이미지 test 결과는 실시간 입출고·가림·국내 품종·포장·조명 성능을 보장하지 않는다. 배경이 같은 시장 영상의 상관관계가 남는다.
-- LVIS의 조리/절단 형태, 약한/누락 라벨 가능성, 원천 이미지별 권리 미확정, COCO 사전학습과의 이미지 겹침 가능성을 기록한다. 초기60상자와 정정 클래스의 train8상자 표본을 보았지만 전수 라벨 무결성을 보장하지 않는다. 정정 표본에도 바나나 묶음·부분 가림/잘림과 작은 상자가 있어 저자 라벨의 상자 단위가 항상 같다고 보장하지 않는다.
-- 캘리브레이션은 실제 냉장고 대표성이 부족하며 완전히 독립 장면1,024개가 아니다. 반복 사진 복제는 하지 않았다. Hailo 양자화 정확도·컴파일 성공은 **확인 못함**.
-- VM/파이 접속·HEF 생성·실제 IMX708 FPS/지연·입출고 트래커·알레르기 규칙·기한 표시 구현은 이 작업에서 **미수행**이다.
-- Git에는 작은 문서와 결과 요약만 올리고 모델/데이터/환경/실행 스크립트는 올리지 않는다.
+공개정지이미지 평가이며 실제냉장고 상단시점/손이동/입출고/조명/국내품종·포장을 검증하지 않았다. aicook미포함. 작은/잘린/조리된물체·묶음상자정의·누락라벨·같은시장배경 편중과 LVIS원천이미지별 권리미확정 한계가 있다. Lemon의 실제 레몬/라임 식물종 일치는 확인못함이며 저자라벨을 따랐다. 초기60상자+정정8상자와 일부최종예측 표본을 보았지만 전수검사가아니다.
+
+HEF생성/양자화정확도/파이IMX708 FPS·지연/실시간입출고트래커/알레르기·기한표시는 **미수행**. VM/파이에접속하지않았다. 더높은val을얻어도 실환경성공을보장하지않는다.
