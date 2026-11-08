@@ -75,3 +75,7 @@ V2 본 학습은100epoch/patience20으로 시작해21epoch에서 정상 조기�
 - 마지막 `pip check` 통과. 기본Python3.12의 torch2.11.0+cu128/torchvision0.26.0+cu128/ultralytics8.4.130/onnxruntime1.29.0 메타데이터가 최초점검과 같음을 다시 확인했다. 기존 환경 전체파일의 비트동일성 검사라는 뜻은 아니다.
 - 최종 재현근거: `C:/fridge_project/v2/metadata/main_run.json`, `smoke_run.json`, `eval_*.json`, `final_summary.json`, `final_data_integrity.json`; 전체args는 `v2/runs/detect/fridge15_n_100/args.yaml`.
 - VM/파이 접속·Hailo 컴파일·실기 검증은 미수행이다.
+
+## 중단 원인 후속 정정 — 2026-11-08 사용자 확인
+
+V1 초기 작업 중단 원인은 **토큰 부족**으로 정정한다(2026-11-08 사용자 직접 확인). 이전의 원인 미확인 기록은 당시 점검 시점의 상태다. V2의21epoch 조기종료·검증best1 및 최종 모델/평가 수치는 그대로다.

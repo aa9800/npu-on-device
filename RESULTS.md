@@ -46,6 +46,7 @@ train/val/test 상자는 float32 행 기준 중복을 제거한 V2 실사용 수
 ## 학습 설정·실제 시간
 
 - 학습 이력: 공식 COCO yolov8n.pt에서 시작한 V1은95epoch로 종료됐지만 라벨 매핑 오류를 발견했다. V2는 V1의 **마지막95epoch last.pt**를 시작점으로 동일 YOLOv8n/15종을 추가 미세조정했다. V1의 잘못된 검증 점수로 V2 초기 모델을 고르지 않고 마지막 체크포인트를 사용했다. V2 시험본은 본 학습 시작점에 사용하지 않았다.
+- V1 초기 작업 중단 원인은 **토큰 부족**으로 정정한다(2026-11-08 사용자 직접 확인). 이전의 원인 미확인 기록은 당시 점검 시점의 상태다. V2의21epoch 조기종료·검증best1 및 최종 모델/평가 수치는 그대로다.
 - V2 선행 시험: 1epoch / batch8 / workers0 / FP32. 학습·검증 155.18초, ONNX export·checker 통과. 시험 mAP는 최종 성능으로 사용하지 않는다.
 - V2 추가 미세조정: epochs100 시작, patience20, batch8, imgsz640, workers4, amp=False, seed0, deterministic=True, Ultralytics 기본 optimizer/증강. 추가 모션 블러 실험은 하지 않았다. 정확한 실제 전체 args는 `runs/detect/fridge15_n_100/args.yaml`.
 - V2 단계 실제 완료 **21 epoch** (이전 V1 학습95epoch와 별도), 검증 fitness `0.1×mAP50 + 0.9×mAP50-95` 최고 epoch **1**. patience20 동안 최고값 갱신이 없어21epoch에서 정상 조기종료했다. 최종 best는 V1 마지막95epoch에 V2 1epoch가 반영된 모델이다. test로 모델 선택/하이퍼파라미터 튜닝을 하지 않았다.
