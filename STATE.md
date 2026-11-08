@@ -2,7 +2,17 @@
 
 기준: **2026-11-09 KST**, 수행자 Codex · 비공개 저장소 `aa9800/npu-on-device`.
 
-## 추가 실험까지 완료 — 최신 모델 V3
+## 집 PC 후속 도구 완료 — 2026-11-09
+
+[PC_TOOLS.md](PC_TOOLS.md)에 실행법을 기록했다. `C:/fridge_project/pc_tools/`의도구로 로컬이미지추론·표시사진/JSON저장, ONNX구조/클래스검사, 모델출력일대일비교, 전달ZIP무결성검사를실행할수있다. 모델과학습데이터는그대로V3/V2이며 추가학습/설치/기기접속없음.
+
+- 실행: `C:/fridge_project/.venv-fridge/Scripts/python.exe C:/fridge_project/pc_tools/run_demo.py` (PowerShell에서는맨앞에 &).
+- 도구ZIP: `C:/fridge_project/pc_tools_bundle.zip`(약21KB), 모델/사진/가상환경미포함. 원래166MB V3모델ZIP은변경하지않았다.
+- 실제24장 ONNX/CPU·PT/CPU·PT/RTX5070 각각500검출, 같은클래스IoU≥0.95에서모두대응. 기본데모도성공했고표시사진24장을저장했다. 구조/변환/손상/오류단위검사15개통과.
+- 세추론의Python소켓호출시도0건, 이번공용AppData설정파일SHA256불변. OS전체/네이티브네트워크감사를뜻하지않는다. 설정은도구자체runtime_config에격리했다.
+- 실제HEF출력/원시텐서어댑터는아직없다. VM/파이에서후처리결과를정해진JSON으로저장하면비교할수있다. 입출고트래커·미확인객체검출·알레르기/기한로직은이번도구에포함하지않는다.
+
+## 모델 추가 실험까지 완료 — 최신 모델 V3
 
 11월8일 사용자 후속 승인으로 같은 YOLOv8n을 낮은 학습률로 추가 학습했다. **검증 분할에서 개선돼 V3를 최종 채택**했다. 데이터는 라벨 정정본 V2 그대로이며, 원본과 V2 모델/ZIP은 보존했다. [RESULTS.md](RESULTS.md), [EXPERIMENTS.md](EXPERIMENTS.md)에 실제 수치와 선택 근거를 기록했다.
 

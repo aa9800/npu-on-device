@@ -52,3 +52,7 @@ calib는1024개JPEG/713분할그룹이며312장이한BD영상이다. 파프리�
 - [사용한 Ultralytics8.3.161 LetterBox 구현](https://github.com/ultralytics/ultralytics/blob/v8.3.161/ultralytics/data/augment.py)
 
 정확한집PC실행근거는ENV/RESULTS와로컬metadata/logs에보존한다. 문서의명령초안과실제컴파일성공을구분한다.
+
+## 집 PC에서 준비한 실행형 검사 도구 — 2026-11-09
+
+[PC_TOOLS.md](PC_TOOLS.md)에소형도구ZIP과실행법을추가했다. inspect_model.py로실제ONNX규격/클래스를, verify_zip.py로전달파일SHA256/CRC를, compare_outputs.py로실제출력차이를검사한다. 실제HEF출력은없고Hailo SDK원시텐서어댑터도미구현이다. VM/파이에서후처리출력을JSON records(image,width,height,xyxy,confidence,class_id)로저장해야한다. 실제좌표형식을확인해yxyx/정규화변환을명시하며누락이미지·ID오류를조용히무시하지않는다. 준비한툴의PC검증은HEF컴파일·양자화성공이나GT기반정확도를뜻하지않는다. 코드/모델은Git에올리지않고로컬ZIP으로별도전달한다.

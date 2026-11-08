@@ -87,3 +87,15 @@ V1 초기 작업 중단 원인은 **토큰 부족**으로 정정한다(2026-11-0
 V3학습·검증1298.0714161초, torch최대할당3140058624bytes/예약5031067648bytes. PT/ONNX1273장CPU FP32비교의mAP50차이−0.000023%p/mAP50-95차이−0.000006%p. 정적batch1/opset11/640/출력[1,19,8400] checker통과. 기존환경전체비트동일성검사와Hailo검증을뜻하지않는다.
 
 추가고정입력24장에ONNX batch1모델을검사할때 `predict(source=list,batch=1)`이리스트24장을한배치로묶는오류를발견해파일명한개씩호출했다. 수정후PT/ONNX500검출모두동일클래스IoU≥0.95대응. 이오류는별도reference생성에만있었고전체test는처음부터batch1로정상완료했다. 로그/정정근거는 `v3/logs/prepare_reference_first_attempt.log`, `metadata/reference_batch_fix.json`에보존했다.
+
+## 집 PC 추론·비교 도구 실제 점검 — 2026-11-09
+
+읽기점검: CPU Ryzen7 7800X3D(8코어16논리), OS가보고한물리메모리32565172KiB/점검시여유16064356KiB, GPU RTX5070 12227MiB/당시점유1646MiB. 기존.venv-fridge를사용했고새패키지/드라이버/시스템설치·설정변경은없다. numpy1.26.4/scipy1.17.1/psutil등기존의존성을활용했다.
+
+로컬사진24장·640·batch1·FP32·conf0.25/NMS IoU0.7/max_det300/PyTorch CPUthreads8(ORT별도자동설정)조건에서ONNX CPU/PT CPU/PT CUDA0각각500검출. 모두동일클래스IoU≥0.95로대응했다. Windows프로세스peak working set은순서대로667684864/632573952/1429450752bytes, GPU PT의torch할당peak67599360bytes. 이는torch예약/전체VRAM과다르고작은기능검사수치로서표준속도벤치마크·파이FPS가아니다.
+
+각실행은YOLO_OFFLINE=true/YOLO_AUTOINSTALL=false를사용했고Python소켓API차단검사에서호출시도0건이었다. 이번전후공용AppData/Ultralytics/settings.json SHA256동일을확인했다. 도구설정은C:/fridge_project/pc_tools/runtime_config에격리했다. Python검사이며네이티브/OS전체트래픽감사는아니다. 이전V1초기공용설정초기화이력은위기록을그대로유지한다.
+
+설치8.3.161소스와실제동작으로검증했으며최신Ultralytics문서의새모델/인자에맞춰패키지를업그레이드하지않았다. 단위검사15개·기본데모·누락모델/손상사진실패·덮어쓰기방지·빈검출레코드처리를확인했다. 실제JSON/로그는pc_tools/verification과verification_summary.json을본다.
+
+도구의최종세션조회에서ONNX Runtime CPUExecutionProvider와intra_op_num_threads0(기본자동설정)을직접확인했다. --threads8은PyTorch CPU전용이며ORT를8로제한한설정이아니다. 이구분을코드/설명서/검증JSON에반영하고새ONNX24장500검출대응·Python소켓시도0을다시확인했다.
