@@ -9,4 +9,6 @@
 - [research_notes.md](research_notes.md): 조사 근거·Hailo 변환 초안. 과거 HAILO8 성능표와 후보 ID는 최신 HANDOFF와 구분한다.
 - [작업일지](Work_Logs/README.md): 요청·결정·실제 수행·검증 한계.
 
-**최신: V1의 클래스 매핑 누락을 발견해 평가 수치를 철회했고, 같은 이미지·분할을 유지한 정정본 V2로 추가 학습/평가 중이다.** [정정·최종 결과](RESULTS.md), 현재 상태는 STATE를 확인한다. 본 학습·최종 평가가 끝나면 RESULTS.md에 15종 성능, 기존 COCO5종 비교, PT–ONNX 차이와 산출물 경로를 정리한다. Git에는 작은 문서만 저장하고 원본/모델/환경은 `C:/fridge_project/`에 보관한다.
+**집 PC 작업 완료:** 공개 LVIS+Bangladesh 자료로 YOLOv8n15종 학습·평가·ONNX export를 완료했다. 라벨 매핑 오류가 있던 V1 수치는 철회했고 **V2 정정본**만 최종 결과로 사용한다. V2는21epoch에서 조기종료했고 검증best는1epoch다. 고정test1273장 기준 전체15종 mAP50 **33.34%**, mAP50-95 **19.33%**; 기존COCO5종 평균AP50 **17.38→47.64%**. PT/ONNX 차이는0.00001%p 미만이다.
+
+[RESULTS.md](RESULTS.md)에 클래스별 수치·학습 이력·한계·파일 경로/체크섬을 기록했다. 레몬·가지·파프리카는 약하고 실제 냉장고 품질은 아직 검증하지 않았다. 최종 모델은 `C:/fridge_project/v2/deliverables/`, 캘리브레이션1024JPEG는 `C:/fridge_project/v2/calib/`다. Git에는 작은 문서만 저장한다. 다음 단계는 사용자 노트북VM에서 **hailo8l** 컴파일·양자화 정확도 확인이며 집 PC에서는 수행하지 않았다.

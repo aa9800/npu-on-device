@@ -2,7 +2,7 @@
 
 점검: 2026-11-08 17:07~17:10 KST · Windows · 수행자 Codex.
 
-**최신 상태:** 아래 사전 점검 이후 사용자 실행 승인을 받아 별도 Python3.12 환경 설치·GPU 연산·1 epoch 학습/ONNX 시험을 통과했다. 본 학습은 진행 중이다. 정확한 실제 설치 버전과 부작용은 이 문서의 마지막 실행 환경 섹션을 본다. 앞부분 사전 점검은 당시 기록이다. 작업 정본은 [HANDOFF_home_pc.md](HANDOFF_home_pc.md)이며 진행 상태는 [STATE.md](STATE.md)를 본다.
+**최신 상태:** 아래 사전 점검 이후 사용자 실행 승인을 받아 별도 Python3.12 환경 설치·GPU 연산·1 epoch 학습/ONNX 시험을 통과했다. V2 정정 학습·test 평가·ONNX 비교까지 완료했다. 최종 수치는 RESULTS.md를 본다. 정확한 실제 설치 버전과 부작용은 이 문서의 마지막 실행 환경 섹션을 본다. 앞부분 사전 점검은 당시 기록이다. 작업 정본은 [HANDOFF_home_pc.md](HANDOFF_home_pc.md)이며 진행 상태는 [STATE.md](STATE.md)를 본다.
 
 ## 직접 확인한 환경
 
@@ -59,8 +59,19 @@ Python 3.11을 설치하지 않고 **기존 Python 3.12.10**으로 `C:/fridge_pr
 - 정확한 전체 패키지 고정 목록: `C:/fridge_project/metadata/requirements-resolved.txt`, `pip-freeze.txt`. 설치/점검 로그: `C:/fridge_project/logs/pip_install.log`, `environment_check.log`.
 - 원본 사전학습 가중치: `C:/fridge_project/weights/yolov8n.pt`, 공식 assets v8.3.0, **6,549,796 bytes**, SHA256 `f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36`.
 
-컴파일 타깃은 사용자 정정에 따라 **HAILO8L / `hailo8l`**이다. 학습과 ONNX export 설정은 유지한다. VM/파이에는 접속하지 않았으며 HEF 컴파일·런타임 성공은 아직 확인 못함이다. 본 학습 결과는 완료 후 RESULTS.md에 기록한다.
+컴파일 타깃은 사용자 정정에 따라 **HAILO8L / `hailo8l`**이다. 학습과 ONNX export 설정은 유지한다. VM/파이에는 접속하지 않았으며 HEF 컴파일·런타임 성공은 아직 확인 못함이다. 최종 V2 본 학습 결과는 RESULTS.md에 기록했다.
 
 ## V2 데이터 정정 후 실행 — 2026-11-08
 
-Python/패키지/드라이버는 변경하지 않았다. 동일 C:/fridge_project/.venv-fridge를 사용한다. V1의실제95epoch/ONNX실행과라벨결함을구분한다. Green Banana와Lemon매핑을정정하고같은YOLOv8n/15종을V1 last.pt에서추가미세조정중이다. V2 1epoch학습/검증155.18초, ONNX export/checker통과(1×3×640×640,opset11). V1평가수치는철회했고V2에서모든평가를다시한다. 모델구조/클래스ID/ONNX설정은동일하며원본데이터와기존환경을보존한다.
+Python/패키지/드라이버는 변경하지 않았다. 동일 C:/fridge_project/.venv-fridge를 사용한다. V1의실제95epoch/ONNX실행과라벨결함을구분한다. Green Banana와Lemon매핑을정정하고같은YOLOv8n/15종을V1 last.pt에서추가미세조정을완료했다. V2 1epoch학습/검증155.18초, ONNX export/checker통과(1×3×640×640,opset11). V1평가수치는철회했고V2에서모든평가를다시한다. 모델구조/클래스ID/ONNX설정은동일하며원본데이터와기존환경을보존한다.
+
+## 최종 실행 확인 — 2026-11-08 23:22 KST
+
+V2 본 학습은100epoch/patience20으로 시작해21epoch에서 정상 조기종료했고 val fitness 최고1epoch의 best를 선택했다. V1 마지막95epoch에서 시작했다는 이력과 V1 라벨 오류/수치 철회는 RESULTS와 DATA_SOURCES에 명시했다.
+
+- V2 학습·검증 **1192.4808845초**, torch 최대할당 **3,152,319,488bytes**, 최대예약 **5,031,067,648bytes**. V2 전체프로세스 측정값이며 nvidia-smi 전체 VRAM과 다르다.
+- V1 기록6642.1389355초 + V2 = **7834.6198200초**. 선행시험·export·test·중단공백/유실계산을 제외한 합계다. V1 중단 전 전체peak메모리는 확인 못함이다.
+- ONNX opset11/static/FP32/NMS미포함, 입력images[1,3,640,640], 출력output0[1,19,8400], checker통과. PT/ONNX는 동일1273장/CPU 조건으로 최종평가했다. mAP50 차이+0.000007%p, mAP50-95 차이−0.000008%p.
+- 마지막 `pip check` 통과. 기본Python3.12의 torch2.11.0+cu128/torchvision0.26.0+cu128/ultralytics8.4.130/onnxruntime1.29.0 메타데이터가 최초점검과 같음을 다시 확인했다. 기존 환경 전체파일의 비트동일성 검사라는 뜻은 아니다.
+- 최종 재현근거: `C:/fridge_project/v2/metadata/main_run.json`, `smoke_run.json`, `eval_*.json`, `final_summary.json`, `final_data_integrity.json`; 전체args는 `v2/runs/detect/fridge15_n_100/args.yaml`.
+- VM/파이 접속·Hailo 컴파일·실기 검증은 미수행이다.
