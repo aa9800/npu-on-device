@@ -66,8 +66,8 @@
 - 완료되면 `STATE.md`와 작업일지를 갱신(실제 수행/미수행 구분).
 
 ## 9. 다음 단계(노트북 쪽, 참고)
-VM에서 `hailomz parse/compile ... --hw-arch hailo8 --classes 15 --calib-path <calib>`. 컴파일 후 정확도 하락 가능성이 있어 PT -> ONNX -> HEF -> 파이 순서로 같은 이미지를 비교할 예정. VM의 GPU 가용성과 DFC의 RTX 5070 지원은 미확인.
+VM에서 `hailomz parse/compile ... --hw-arch hailo8l --classes 15 --calib-path <calib>`. [정정 11/08 17:14] 파이의 Device Architecture는 HAILO8L(identify로 확인, Hailo-8용 HEF는 실행 불가). 문서의 hailo8 표기는 hailo8l로 읽을 것. 학습/ONNX에는 영향 없음. 컴파일 후 정확도 하락 가능성이 있어 PT -> ONNX -> HEF -> 파이 순서로 같은 이미지를 비교할 예정. VM의 GPU 가용성과 DFC의 RTX 5070 지원은 미확인.
 
 ## 10. 알아 둘 팀 맥락
 - 파이 2대(또는 1대) 구성은 팀이 정함, 완전 온디바이스. 음식 파이가 입고일+참고 보관기간으로 신선도(O/세모/X)를 판정하고, **알레르기 음식은 신선도와 무관하게 항상 X(최우선)**. 미확인은 세모. "교육용 시연이며 의료 조언이 아님" 문구 표시.
-- 이 파이는 Hailo-8로 확인됨(HailoRT 4.23.0).
+- 이 파이는 보드 이름은 Hailo-8이지만 Device Architecture는 HAILO8L로 확인됨(HailoRT 4.23.0). [정정 11/08 17:14, 이전 문서의 "Hailo-8" 표기는 틀림]
