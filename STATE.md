@@ -2,7 +2,11 @@
 
 기준: 2026-11-08 23:22 KST · 수행자 Codex · 비공개 저장소 `aa9800/npu-on-device`.
 
-## 집 PC 작업 완료
+## 추가 실험 진행 중 — 2026-11-08 사용자 후속 승인
+
+같은YOLOv8n에서낮은학습률0.001/SGD/최대30epoch/patience10추가실험을시작했다. 기존V2최종본은보존하며후보교체는동일val1410장fitness로만결정한다. [EXPERIMENTS.md](EXPERIMENTS.md)에선택규칙을사전고정했다. 1epoch학습·검증149.61초와ONNX gate를통과했고현재본추가학습진행중이다. 후속pipeline `C:/fridge_project/v3/scripts/low_lr.py pipeline`, 진행 `v3/metadata/pipeline_state.json`, 학습진행 `v3/metadata/main_progress.json`, 로그 `v3/logs/pipeline.log`. 실행중작업을중복시작하지않는다.
+
+## 기존 V2 집 PC 작업 완료
 
 사용자 승인 범위의 공개 데이터 준비 → 15종 전이학습 → test 평가 → ONNX export·비교를 실제 완료했다. 최종 결과는 **V2 정정본**이다. [RESULTS.md](RESULTS.md)에 조건·전체 지표·클래스별 개수·전후 비교·체크섬을 기록했다.
 
