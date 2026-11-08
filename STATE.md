@@ -2,12 +2,16 @@
 
 기준: **2026-11-09 KST**, 수행자 Codex · 비공개 저장소 `aa9800/npu-on-device`.
 
+## 완료 작업 Git 정리 — 2026-11-09
+
+사용자가완료한작업을Git에정리해올리라고후속지시했다. 작은실행코드8개·사용법·버전/검증요약을 [pc_tools/](pc_tools/README.md)에포함했고README에완료/미완료목록을모았다. 기존모델·데이터·가상환경·대용량ZIP은계속제외한다. 저장소코드에서도실제24장500검출대응/검사15개를통과했다. --project-root로기존산출물경로를지정할수있으며한글경로로그는프로세스UTF-8로출력한다. 생성폴더는.gitignore에명시했다.
+
 ## 집 PC 후속 도구 완료 — 2026-11-09
 
 [PC_TOOLS.md](PC_TOOLS.md)에 실행법을 기록했다. `C:/fridge_project/pc_tools/`의도구로 로컬이미지추론·표시사진/JSON저장, ONNX구조/클래스검사, 모델출력일대일비교, 전달ZIP무결성검사를실행할수있다. 모델과학습데이터는그대로V3/V2이며 추가학습/설치/기기접속없음.
 
 - 실행: `C:/fridge_project/.venv-fridge/Scripts/python.exe C:/fridge_project/pc_tools/run_demo.py` (PowerShell에서는맨앞에 &).
-- 도구ZIP: `C:/fridge_project/pc_tools_bundle.zip`(약21KB), 모델/사진/가상환경미포함. 원래166MB V3모델ZIP은변경하지않았다.
+- 도구ZIP: `C:/fridge_project/pc_tools_bundle.zip`(약23KB), 모델/사진/가상환경미포함. 원래166MB V3모델ZIP은변경하지않았다.
 - 실제24장 ONNX/CPU·PT/CPU·PT/RTX5070 각각500검출, 같은클래스IoU≥0.95에서모두대응. 기본데모도성공했고표시사진24장을저장했다. 구조/변환/손상/오류단위검사15개통과.
 - 세추론의Python소켓호출시도0건, 이번공용AppData설정파일SHA256불변. OS전체/네이티브네트워크감사를뜻하지않는다. 설정은도구자체runtime_config에격리했다.
 - 실제HEF출력/원시텐서어댑터는아직없다. VM/파이에서후처리결과를정해진JSON으로저장하면비교할수있다. 입출고트래커·미확인객체검출·알레르기/기한로직은이번도구에포함하지않는다.
@@ -34,7 +38,7 @@
 | 고정 비교 입력24PNG·PT/ONNX기대출력 | `C:/fridge_project/v3/deliverables/hef_reference/` |
 | 실제 실행 근거 | `C:/fridge_project/v3/metadata/`, `logs/`, `runs/`, `scripts/` |
 
-모델/PT/ONNX/YAML 체크섬은 RESULTS, ZIP 실제크기·SHA256·CRC 검사는 `v3/metadata/transfer_archive.json`을 본다. ZIP은 원본 학습데이터/가상환경을 포함하지 않는다. 기존V2전달본은 보존하지만 새로 컴파일할 최종본은 V3를 사용한다. Git에는 작은 문서만 올린다.
+모델/PT/ONNX/YAML 체크섬은 RESULTS, ZIP 실제크기·SHA256·CRC 검사는 `v3/metadata/transfer_archive.json`을 본다. ZIP은 원본 학습데이터/가상환경을 포함하지 않는다. 기존V2전달본은 보존하지만 새로 컴파일할 최종본은 V3를 사용한다. Git에는 작은문서와PC도구소스/검증요약을올리고모델/데이터/가상환경은제외한다.
 
 고정 비교 입력24장은 calib에서 골라640PNG로 준비했으며 원본 라벨 기준15종을 포함한다. conf0.25/NMS IoU0.7/max_det300/CPU에서 PT500개·ONNX500개가 동일클래스 IoU≥0.95로 모두 대응됐다. 이것은 float변환 정합성 점검이며 GT기반 정확도나 HEF 성공 판정이 아니다. [VM_CHECK.md](VM_CHECK.md)에 변환 비교 순서를 정리했다.
 

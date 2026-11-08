@@ -5,13 +5,13 @@
 ## 파일 위치
 
 - 코드·설명서: `C:/fridge_project/pc_tools/`
-- 소형 도구 ZIP: `C:/fridge_project/pc_tools_bundle.zip` — **21,582bytes**. 모델/사진/가상환경은 미포함이다.
-- 도구 ZIP SHA256: `e153fad71ae68076f8358080be47d4c5a54517d224f10c355b262a53a1b185c3`.
+- 소형 도구 ZIP: `C:/fridge_project/pc_tools_bundle.zip` — **23,102bytes**. 모델/사진/가상환경은 미포함이다.
+- 도구 ZIP SHA256: `fd664d4bd3ba46f0a53e77f5656c6877672e43ea3c196d542f21e8b94d304241`.
 - 기존 모델 ZIP: `C:/fridge_project/v3/handoff_fridge15_hailo8l.zip` —166,084,637bytes, SHA256 `d16f4ac170f1cb9011df937782fff4ee4ab8286738b6cb5daeb651e565d19821`. 변경하지 않았다.
 - 실제 검사 결과: `C:/fridge_project/pc_tools/verification_summary.json`, `verification/`.
 - 확인한 표시사진24장: `C:/fridge_project/pc_tools/runs/demo_20261109_073037_b4d2e9/annotated/`.
 
-기존 지시에 따라 Git에는 이 사용법·상태·일지만 올리고 실행코드는 로컬/소형ZIP에 보관한다. 다른PC에 옮길 때 모델ZIP과 도구ZIP을 구분한다. 도구ZIP의pc_tools폴더를 C:/fridge_project 아래에 두면 집PC 기본경로와 맞는다. VM/파이 실행은 아직검증하지않았다.
+완료 작업을 Git에 정리해 달라는 최신 요청에 따라 소형 실행코드·검증요약도 [pc_tools/](pc_tools/README.md)에 올렸다. 모델·데이터·가상환경은 제외한다. 다른PC에 옮길 때 모델ZIP과 도구ZIP을 구분한다. 도구ZIP의pc_tools폴더를 C:/fridge_project 아래에 두면 집PC 기본경로와 맞는다. VM/파이 실행은 아직검증하지않았다.
 
 ## 가장 쉬운 실행
 
@@ -88,3 +88,13 @@ Ultralytics8.3.161에YOLO_OFFLINE=true/YOLO_AUTOINSTALL=false를적용하고설�
 ## 참고
 
 [Ultralytics 예측문서](https://docs.ultralytics.com/modes/predict/), [사용8.3.161 오프라인설정구현](https://github.com/ultralytics/ultralytics/blob/v8.3.161/ultralytics/utils/__init__.py), [SciPy 일대일대응 API](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html).
+
+## 저장소 코드에서 실행
+
+저장소의pc_tools/README.md에경로지정실행과검사명령을추가했다. 모델/가상환경이C:/fridge_project에있다면저장소폴더에서다음명령을사용한다.
+
+```powershell
+& 'C:/fridge_project/.venv-fridge/Scripts/python.exe' './pc_tools/run_demo.py' --project-root 'C:/fridge_project'
+```
+
+Git에정리한코드에서도실제24장500검출대응과단위검사15개를확인했다. runtime_config/runs/verification/캐시는.gitignore로제외한다. 예전약22KB도구ZIP은backups/pc_tools_bundle_8c864de.zip에보존하고현재ZIP은위해시로갱신했다.

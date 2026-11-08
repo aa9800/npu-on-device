@@ -99,3 +99,5 @@ V3학습·검증1298.0714161초, torch최대할당3140058624bytes/예약50310676
 설치8.3.161소스와실제동작으로검증했으며최신Ultralytics문서의새모델/인자에맞춰패키지를업그레이드하지않았다. 단위검사15개·기본데모·누락모델/손상사진실패·덮어쓰기방지·빈검출레코드처리를확인했다. 실제JSON/로그는pc_tools/verification과verification_summary.json을본다.
 
 도구의최종세션조회에서ONNX Runtime CPUExecutionProvider와intra_op_num_threads0(기본자동설정)을직접확인했다. --threads8은PyTorch CPU전용이며ORT를8로제한한설정이아니다. 이구분을코드/설명서/검증JSON에반영하고새ONNX24장500검출대응·Python소켓시도0을다시확인했다.
+
+Git소스정리후저장소경로에서도실제24장500검출대응과단위검사15개를확인했다. 기존모델/환경루트는--project-root로지정하고한글경로로그는프로세스stdout/stderr UTF-8로보완했다. OS코드페이지·패키지·모델은변경하지않았다.

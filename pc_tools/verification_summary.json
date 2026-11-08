@@ -1,0 +1,266 @@
+{
+  "checked_kst": "2026-11-09T07:32:42.094543",
+  "approved_model_pt_sha256": "a3d6c27d5760cc60eca4d68d719c96bb80d19d4bd57aa624b06eff36a29cce7d",
+  "approved_model_onnx_sha256": "ff7157ea20cab83498fd9a540a4eaebb0101ecb563b0d5e81974985d0791af16",
+  "unit_tests": {
+    "run": 15,
+    "passed": 15,
+    "log": "unit_checks.log"
+  },
+  "integration": {
+    "onnx_cpu24": {
+      "images": 24,
+      "detections": 500,
+      "settings": {
+        "imgsz": 640,
+        "batch": 1,
+        "half": false,
+        "conf": 0.25,
+        "iou": 0.7,
+        "max_det": 300,
+        "rect": false,
+        "agnostic_nms": false,
+        "device": "cpu",
+        "threads": 8,
+        "offline": true
+      },
+      "process_peak_working_set_bytes": 667684864,
+      "gpu_peak_allocated_bytes": null,
+      "end_to_end_seconds_after_model_load": 2.238735600025393
+    },
+    "pt_cpu24": {
+      "images": 24,
+      "detections": 500,
+      "settings": {
+        "imgsz": 640,
+        "batch": 1,
+        "half": false,
+        "conf": 0.25,
+        "iou": 0.7,
+        "max_det": 300,
+        "rect": false,
+        "agnostic_nms": false,
+        "device": "cpu",
+        "threads": 8,
+        "offline": true
+      },
+      "process_peak_working_set_bytes": 632573952,
+      "gpu_peak_allocated_bytes": null,
+      "end_to_end_seconds_after_model_load": 2.2891081999987364
+    },
+    "pt_gpu24": {
+      "images": 24,
+      "detections": 500,
+      "settings": {
+        "imgsz": 640,
+        "batch": 1,
+        "half": false,
+        "conf": 0.25,
+        "iou": 0.7,
+        "max_det": 300,
+        "rect": false,
+        "agnostic_nms": false,
+        "device": "0",
+        "threads": 8,
+        "offline": true
+      },
+      "process_peak_working_set_bytes": 1429450752,
+      "gpu_peak_allocated_bytes": 67599360,
+      "end_to_end_seconds_after_model_load": 2.1367443000199273
+    }
+  },
+  "python_network_guards": {
+    "onnx": {
+      "command_exit_code": 0,
+      "python_network_attempts": 0,
+      "blocked_methods": [],
+      "scope": "Python socket APIs only; no OS/network settings modified",
+      "passed": true
+    },
+    "pt_cpu": {
+      "command_exit_code": 0,
+      "python_network_attempts": 0,
+      "blocked_methods": [],
+      "scope": "Python socket APIs only; no OS/network settings modified",
+      "passed": true
+    },
+    "pt_gpu": {
+      "command_exit_code": 0,
+      "python_network_attempts": 0,
+      "blocked_methods": [],
+      "scope": "Python socket APIs only; no OS/network settings modified",
+      "passed": true
+    },
+    "onnx_final": {
+      "command_exit_code": 0,
+      "python_network_attempts": 0,
+      "blocked_methods": [],
+      "scope": "Python socket APIs only; no OS/network settings modified",
+      "passed": true
+    }
+  },
+  "error_checks": {
+    "checks": {
+      "existing_output_rejected_without_overwrite": true,
+      "missing_model_rejected_before_output_creation": true,
+      "corrupt_image_marked_failed_not_complete": true,
+      "zero_detection_record_kept": true,
+      "shared_appdata_settings_unchanged": true
+    },
+    "zero_detection_scope": "one real image, confidence1.0, functional case only; not operating accuracy",
+    "source_images_or_models_modified": false
+  },
+  "default_demo": {
+    "output": "C:\\fridge_project\\pc_tools\\runs\\demo_20261109_073037_b4d2e9",
+    "images": 24,
+    "detections": 500,
+    "matched_reference": 500,
+    "annotation_style": "high contrast labels; model and postprocess unchanged",
+    "status": "passed"
+  },
+  "model_preflight": {
+    "status": "passed",
+    "path": "C:\\fridge_project\\v3\\deliverables\\best.onnx",
+    "bytes": 12249366,
+    "sha256": "ff7157ea20cab83498fd9a540a4eaebb0101ecb563b0d5e81974985d0791af16",
+    "checker": "passed",
+    "input": {
+      "name": "images",
+      "shape": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "dtype": "float32"
+    },
+    "output": {
+      "name": "output0",
+      "shape": [
+        1,
+        19,
+        8400
+      ],
+      "dtype": "float32"
+    },
+    "opset": 11,
+    "classes": [
+      "apple",
+      "banana",
+      "orange",
+      "broccoli",
+      "carrot",
+      "tomato",
+      "cucumber",
+      "eggplant",
+      "bell_pepper",
+      "lemon",
+      "strawberry",
+      "mushroom",
+      "potato",
+      "onion",
+      "cabbage"
+    ],
+    "head_conv_nodes": [
+      "/model.22/cv2.0/cv2.0.0/conv/Conv",
+      "/model.22/cv2.0/cv2.0.1/conv/Conv",
+      "/model.22/cv2.0/cv2.0.2/Conv",
+      "/model.22/cv3.0/cv3.0.0/conv/Conv",
+      "/model.22/cv3.0/cv3.0.1/conv/Conv",
+      "/model.22/cv3.0/cv3.0.2/Conv",
+      "/model.22/cv2.1/cv2.1.0/conv/Conv",
+      "/model.22/cv2.1/cv2.1.1/conv/Conv",
+      "/model.22/cv2.1/cv2.1.2/Conv",
+      "/model.22/cv3.1/cv3.1.0/conv/Conv",
+      "/model.22/cv3.1/cv3.1.1/conv/Conv",
+      "/model.22/cv3.1/cv3.1.2/Conv",
+      "/model.22/cv2.2/cv2.2.0/conv/Conv",
+      "/model.22/cv2.2/cv2.2.1/conv/Conv",
+      "/model.22/cv2.2/cv2.2.2/Conv",
+      "/model.22/cv3.2/cv3.2.0/conv/Conv",
+      "/model.22/cv3.2/cv3.2.1/conv/Conv",
+      "/model.22/cv3.2/cv3.2.2/Conv",
+      "/model.22/dfl/conv/Conv"
+    ],
+    "hef_compile_verified": false
+  },
+  "v3_zip": {
+    "status": "passed",
+    "archive": "C:\\fridge_project\\v3\\handoff_fridge15_hailo8l.zip",
+    "bytes": 166084637,
+    "sha256": "d16f4ac170f1cb9011df937782fff4ee4ab8286738b6cb5daeb651e565d19821",
+    "manifest_files_verified": 1106,
+    "calib_jpegs": 1024,
+    "reference_pngs": 24,
+    "verification": "Every listed file SHA256/size and ZIP stream CRC checked",
+    "hef_compile_verified": false
+  },
+  "pt_onnx_agreement": {
+    "purpose": "Output agreement diagnostics; not mAP, safety, or HEF acceptance",
+    "images": 24,
+    "reference_detections": 500,
+    "actual_detections": 500,
+    "matched": 500,
+    "unmatched_reference": 0,
+    "unmatched_actual": 0,
+    "all_detections_matched": true,
+    "min_matched_iou": 0.999991546342948,
+    "max_matched_confidence_abs_difference": 2.473592758178711e-06,
+    "settings": {
+      "confidence": 0.25,
+      "match_iou": 0.95,
+      "actual_box_format": "xyxy",
+      "actual_normalized": false
+    }
+  },
+  "gpu_onnx_agreement": {
+    "purpose": "Output agreement diagnostics; not mAP, safety, or HEF acceptance",
+    "images": 24,
+    "reference_detections": 500,
+    "actual_detections": 500,
+    "matched": 500,
+    "unmatched_reference": 0,
+    "unmatched_actual": 0,
+    "all_detections_matched": true,
+    "min_matched_iou": 0.9952233996813452,
+    "max_matched_confidence_abs_difference": 0.0013512670993804932,
+    "settings": {
+      "confidence": 0.25,
+      "match_iou": 0.95,
+      "actual_box_format": "xyxy",
+      "actual_normalized": false
+    }
+  },
+  "actual_hef_available": false,
+  "models_data_training_changed": false,
+  "thread_setting_scope": "torch.set_num_threads(8) applies to PyTorch CPU; ORT has its own default automatic thread pool",
+  "onnx_session_observation": {
+    "imgsz": 640,
+    "batch": 1,
+    "half": false,
+    "conf": 0.25,
+    "iou": 0.7,
+    "max_det": 300,
+    "rect": false,
+    "agnostic_nms": false,
+    "device": "cpu",
+    "torch_cpu_threads": 8,
+    "offline": true,
+    "onnxruntime_providers": [
+      "CPUExecutionProvider"
+    ],
+    "onnxruntime_intra_op_num_threads": 0,
+    "onnxruntime_thread_note": "0 means runtime automatic setting; not controlled by torch.set_num_threads"
+  },
+  "git_checkout_validation": {
+    "checked_kst": "2026-11-09T07:45:39.094133",
+    "source": "<workspace>\\npu-on-device\\pc_tools",
+    "project_root": "C:/fridge_project",
+    "unit_tests_passed": 15,
+    "demo_images": 24,
+    "demo_detections": 500,
+    "matched_existing_reference": 500,
+    "utf8_console_checked": true,
+    "output": "<workspace>\\npu-on-device\\pc_tools\\runs\\demo_20261109_074358_5b3755"
+  }
+}
