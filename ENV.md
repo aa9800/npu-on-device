@@ -1,8 +1,8 @@
-# 집 PC 환경 점검 — 설치 전
+# 집 PC 환경·설치·검증 기록
 
 점검: 2026-11-08 17:07~17:10 KST · Windows · 수행자 Codex.
 
-**읽기 전용 사전 점검 결과다. 학습 환경 설치·GPU 연산·학습 성공 기록이 아니다.** 작업 정본은 [HANDOFF_home_pc.md](HANDOFF_home_pc.md)이며 진행 상태는 [STATE.md](STATE.md)를 본다.
+**최신 상태:** 아래 사전 점검 이후 사용자 실행 승인을 받아 별도 Python3.12 환경 설치·GPU 연산·1 epoch 학습/ONNX 시험을 통과했다. 본 학습은 진행 중이다. 정확한 실제 설치 버전과 부작용은 이 문서의 마지막 실행 환경 섹션을 본다. 앞부분 사전 점검은 당시 기록이다. 작업 정본은 [HANDOFF_home_pc.md](HANDOFF_home_pc.md)이며 진행 상태는 [STATE.md](STATE.md)를 본다.
 
 ## 직접 확인한 환경
 
@@ -35,3 +35,28 @@
 - 드라이버 변경, 시스템/보안 설정 변경, VM·파이 접속은 하지 않는다.
 
 실제 GPU 연산·VRAM 최고 사용량·학습 시간·export 성공·Hailo 호환성은 **확인 못함**이다.
+
+## 실행 환경 확정 — 2026-11-08 사용자 진행 승인 후
+
+Python 3.11을 설치하지 않고 **기존 Python 3.12.10**으로 `C:/fridge_project/.venv-fridge`를 새로 만들었다. 아래 패키지는 이 가상환경에만 설치했다.
+
+| 패키지 | 실제 설치 버전 |
+|---|---|
+| torch | 2.7.1+cu128 |
+| torchvision | 0.22.1+cu128 |
+| ultralytics | 8.3.161 |
+| onnx | 1.16.1 |
+| onnxruntime | 1.22.1 |
+| numpy | 1.26.4 |
+| opencv-python | 4.11.0.86 |
+
+- 의존성 포함 44개 wheel의 HEAD 크기 합계: **3,442,416,691 bytes ≈ 3.442 GB**. pip dry-run 단계도 wheel을 캐시에 수신했으며 실제 설치는 같은 캐시를 재사용했다. 설치 목록/크기 사전 보고 후 진행했다. 설치 후 `pip check`: **No broken requirements found**.
+- 실제 torch CUDA 빌드 **12.8**, `cuda_available=True`, GPU RTX 5070, compute capability **(12, 0)**. GPU 난수 행렬 `512×512` 곱셈·동기화·모든 결과 유한값 확인: **통과**.
+- Ultralytics import 버전 확인 및 **1 epoch 학습·검증·opset 11 ONNX export·onnx.checker 통과**. 입력 `[1,3,640,640]`, 입력명 `images`, 출력명 `output0`.
+- 시험 학습·검증 시간 **189.82초**. torch 측 최대 할당 메모리 **2,725,643,264 bytes**, 최대 예약 메모리 **5,179,965,440 bytes**. nvidia-smi 전체 점유 VRAM과 다른 지표다.
+- 시험: `workers=0`, 본 학습: `workers=4`; 모두 `batch=8`, `imgsz=640`, `amp=False`, `seed=0`, `deterministic=True`. FP32로 시작했고 Ultralytics 내장 AMP 검사에서 요구하는 다른 모델 가중치는 받지 않았다. 시스템/드라이버 변경 없음.
+- 기존 Python 패키지는 변경하지 않았다. 다만 첫 Ultralytics import가 공용 `AppData/Roaming/Ultralytics/settings.json`을 기본값으로 초기화했다는 경고를 냈고 파일 갱신을 확인했다. 이전 설정 백업은 없어 원래 값 복원은 확인 못함이다. 사용자에게 이 부작용을 알렸다. 이후 실행은 프로세스별 `YOLO_CONFIG_DIR=C:/fridge_project/yolo_config`, `YOLO_AUTOINSTALL=false`로 격리했다.
+- 정확한 전체 패키지 고정 목록: `C:/fridge_project/metadata/requirements-resolved.txt`, `pip-freeze.txt`. 설치/점검 로그: `C:/fridge_project/logs/pip_install.log`, `environment_check.log`.
+- 원본 사전학습 가중치: `C:/fridge_project/weights/yolov8n.pt`, 공식 assets v8.3.0, **6,549,796 bytes**, SHA256 `f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36`.
+
+컴파일 타깃은 사용자 정정에 따라 **HAILO8L / `hailo8l`**이다. 학습과 ONNX export 설정은 유지한다. VM/파이에는 접속하지 않았으며 HEF 컴파일·런타임 성공은 아직 확인 못함이다. 본 학습 결과는 완료 후 RESULTS.md에 기록한다.

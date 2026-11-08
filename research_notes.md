@@ -6,6 +6,8 @@
 
 **수행 범위:** 공개 웹 문서·소스·메타데이터 열람과 이 문서 작성만 했다. 패키지 설치, 데이터셋·가중치·설치 파일 다운로드, 학습, 변환, 파이 접속, 계정 생성·로그인, 비밀번호·키·토큰 입력, 설정 변경, 외부 업로드는 하지 않았다. 아래 명령은 복사해 바로 실행하라는 뜻이 아니며, 다운로드·설치 단계는 용량과 범위를 확인하고 사용자 승인 후에만 실행해야 한다.
 
+> **2026-11-08 사용자 정정·실행 승인:** 실제 파이 아키텍처는 **HAILO8L**, 컴파일 타깃은 `hailo8l`이다. 아래 HAILO8 공개 성능표는 과거 조사 참고값이며 HAILO8L 성능으로 읽으면 안 된다. 학습·ONNX 설정은 유지한다. Python 3.11 설치 없이 기존 Python 3.12의 별도 `.venv-fridge`에서 공개 데이터 다운로드·학습·평가·export 진행을 승인받았다. 최신 실제 상태는 STATE.md / ENV.md / DATA_SOURCES.md와 RESULTS.md(생성 후)를 본다. 아래 조사 시점의 ‘다운로드/학습 미승인’ 문구와 과거 후보 ID보다 최신 HANDOFF·사용자 지시가 우선한다.
+
 ## 1. 먼저 결정하기 위한 권장안
 
 ### 2026-11-08 사용자 후속 방향 — 사전학습 과채류 5종 활용
@@ -176,7 +178,7 @@ almond; apple; apricot; artichoke; asparagus; avocado; banana; bean curd/tofu; b
 | Model Zoo 2.17 ↔ DFC 3.33.0 ↔ HailoRT 4.23.0 | **공식 변경 이력과 README가 일치** | [CHANGELOG v2.17](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/docs/CHANGELOG.rst), [README](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/README.rst) |
 | AI SW Suite 2025-10의 정확한 배포 패키지 구성 | 위 버전 조합은 확인. **2025-10 배포본 자체·VM 내부 설치 상태는 확인 못함** | 사용자 보고와 위 공개 문서만 대조, VM 접속 안 함 |
 | 컴파일 OS | Ubuntu 22.04 64비트가 v2.17 공개 요구사항에 있음 | [GETTING_STARTED](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/docs/GETTING_STARTED.rst) |
-| 타깃 | 실제 장치가 Hailo-8이면 `--hw-arch hailo8` | [v2.17 CLI 정의](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/hailo_model_zoo/base_parsers.py) |
+| 타깃 | 실제 장치가 Hailo-8이면 `--hw-arch hailo8l` | [v2.17 CLI 정의](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/hailo_model_zoo/base_parsers.py) |
 | Hailo-8L 수업 명령 재사용 | `hailo8l`과 HEF를 그대로 혼용하지 않기. 장치 확인 후 타깃별 컴파일 | 같은 CLI가 두 아키텍처를 별도 선택값으로 정의 |
 | ONNX export 기준 | **opset 11, imgsz 640**를 v2.17 검출/분할 재학습 문서가 명시 | [detect](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/training/yolov8/README.rst), [seg](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/training/yolov8_seg/README.rst) |
 | Hailo 공식 재학습 환경 | v2.17 Dockerfile은 `hailo-ai/ultralytics` fork 사용. 해당 fork는 8.0.55, requirements는 torch 2.0.0 등 오래된 버전을 고정 | [Dockerfile](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/training/yolov8/Dockerfile), [fork 버전](https://github.com/hailo-ai/ultralytics/blob/main/ultralytics/__init__.py), [requirements](https://github.com/hailo-ai/ultralytics/blob/main/requirements.txt) |
@@ -320,10 +322,10 @@ mkdir -p /work/fridge/build_detect
 cd /work/fridge/build_detect
 
 # 파서가 custom ONNX를 지원하는지 먼저 확인
-hailomz parse yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8
+hailomz parse yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l
 
 # ONNX에서 시작해 optimize와 compile까지 진행하는 기본 명령
-hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8 --calib-path /work/fridge/calib --classes 15
+hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --calib-path /work/fridge/calib --classes 15
 ```
 
 모델명 `yolov8n` 대신 `--yaml /실제경로/yolov8n.yaml`을 쓰는 방식도 있다. **v2.17 CLI에서는 모델명과 --yaml이 상호 배타적**이므로 둘을 동시에 지정하지 않는다. n/s를 바꾸면 학습 모델·ONNX·설정 이름도 함께 맞춘다. `--start-node-names`/`--end-node-names`는 실제 그래프와 로그로 확인할 때만 추가한다. [CLI 소스](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/hailo_model_zoo/base_parsers.py), [공식 컴파일 초안](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/training/yolov8/README.rst)
@@ -355,7 +357,7 @@ hailortcli benchmark /path/to/yolov8n.hef
 
 ```bash
 # 검출과 별도 출력 폴더에서 실행할 초안. 모델명은 밑줄 사용.
-hailomz compile yolov8n_seg --ckpt /work/fridge/best_seg.onnx --hw-arch hailo8 --calib-path /work/fridge/calib
+hailomz compile yolov8n_seg --ckpt /work/fridge/best_seg.onnx --hw-arch hailo8l --calib-path /work/fridge/calib
 ```
 
 이 컴파일 명령만으로 15종 마스크 앱이 완성되지 않는다. 앞 절의 `--classes` 무시 조건, 10개 출력 노드, 호스트의 클래스 수·mask 계수·prototype·라벨 매핑을 확인해야 한다. v2.17 Model Zoo에서 평가하려면 원본 설정을 보존하고 별도 YAML의 `evaluation.classes` 등을 수정해야 하며, COCO 기본 정답으로 식재료 성능을 평가해서는 안 된다. [seg 설정](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/hailo_model_zoo/cfg/networks/yolov8n_seg.yaml), [호스트 후처리 구현](https://github.com/hailo-ai/hailo_model_zoo/blob/v2.17/hailo_model_zoo/core/postprocessing/instance_segmentation_postprocessing.py)

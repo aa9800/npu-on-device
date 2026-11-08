@@ -1,15 +1,12 @@
 # NPU On-Device
 
-Raspberry Pi 5와 Hailo-8을 사용하는 대학 NPU 온디바이스 팀 과제 기록입니다. 저장소 이름은 **`npu-on-device`**이며 기존 별도 비공개 학습 저장소 로봇 캡스톤과 분리합니다. 설명과 조사 문서는 사용자 요청대로 한국어를 유지합니다.
+대학 NPU 수업의 냉장고 과채류 인식 프로젝트. **YOLOv8n 검출 15종**, Windows RTX5070에서 학습·ONNX export, 사용자 노트북 VM에서 **HAILO8L(`hailo8l`)** HEF 컴파일을 진행한다. 집 PC에서 VM/파이에는 접속하지 않는다.
 
-## Refrigerator Ingredient Recognition
+- [HANDOFF_home_pc.md](HANDOFF_home_pc.md): 최신 사용자 결정·클래스 ID·실행 순서.
+- [STATE.md](STATE.md): 실제 완료·진행·미수행과 이어갈 위치.
+- [ENV.md](ENV.md): 별도 Python3.12 환경의 정확한 버전·GPU 연산·시험 검증.
+- [DATA_SOURCES.md](DATA_SOURCES.md): 수신 원본·용량·라이선스·감사·분할·aicook 직접 받는 방법.
+- [research_notes.md](research_notes.md): 조사 근거·Hailo 변환 초안. 과거 HAILO8 성능표와 후보 ID는 최신 HANDOFF와 구분한다.
+- [작업일지](Work_Logs/README.md): 요청·결정·실제 수행·검증 한계.
 
-- **[조사 문서 — research_notes.md](research_notes.md)**: 데이터셋·클래스 목록·모델 비교·학습/HEF 변환 명령 초안·출처·미확인.
-- **[현재 상태와 이어하기 — STATE.md](STATE.md)**: 사용자 조건, 결정과 제안, 다음 작업.
-- **[작업일지](Work_Logs/README.md)**: 실제 수행·검증·미수행 이력.
-
-파이 A는 팀원 얼굴 인식과 알레르기/질병 정보 전송, 파이 B는 사용자 담당 식재료 인식·입고일+참고 보관기간 표시입니다. YOLOv8n 상자 검출 사전학습을 활용해 기존 과채류 5종과 추가 식재료를 함께 미세조정하는 방향입니다. 추가 클래스와 실물 성능은 확정되지 않았습니다.
-
-**현재 범위는 조사와 문서 저장입니다.** 패키지·데이터셋·가중치 설치/다운로드, 새 로그인/비밀값 입력, 설정 변경, 학습·컴파일·실물 조작은 별도 지시 전 실행하지 않습니다. 문서 명령은 미실행 초안입니다.
-
-다른 환경에서 이어갈 때는 `STATE.md` → `research_notes.md` → 최신 작업일지를 읽습니다. Git의 문서 저장 완료와 학습·파이 동작 검증 완료를 구분합니다.
+현재 상태는 STATE를 확인한다. 본 학습·최종 평가가 끝나면 RESULTS.md에 15종 성능, 기존 COCO5종 비교, PT–ONNX 차이와 산출물 경로를 정리한다. Git에는 작은 문서만 저장하고 원본/모델/환경은 `C:/fridge_project/`에 보관한다.
