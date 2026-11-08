@@ -9,4 +9,4 @@
 - [research_notes.md](research_notes.md): 조사 근거·Hailo 변환 초안. 과거 HAILO8 성능표와 후보 ID는 최신 HANDOFF와 구분한다.
 - [작업일지](Work_Logs/README.md): 요청·결정·실제 수행·검증 한계.
 
-현재 상태는 STATE를 확인한다. 본 학습·최종 평가가 끝나면 RESULTS.md에 15종 성능, 기존 COCO5종 비교, PT–ONNX 차이와 산출물 경로를 정리한다. Git에는 작은 문서만 저장하고 원본/모델/환경은 `C:/fridge_project/`에 보관한다.
+**최신: V1의 클래스 매핑 누락을 발견해 평가 수치를 철회했고, 같은 이미지·분할을 유지한 정정본 V2로 추가 학습/평가 중이다.** [정정·최종 결과](RESULTS.md), 현재 상태는 STATE를 확인한다. 본 학습·최종 평가가 끝나면 RESULTS.md에 15종 성능, 기존 COCO5종 비교, PT–ONNX 차이와 산출물 경로를 정리한다. Git에는 작은 문서만 저장하고 원본/모델/환경은 `C:/fridge_project/`에 보관한다.

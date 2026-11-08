@@ -34,7 +34,7 @@
 - 설치 후 `pip check`, 정확한 버전, `torch.cuda.is_available()`와 실제 GPU 행렬 연산, 1 epoch 학습·ONNX export를 확인해야 한다.
 - 드라이버 변경, 시스템/보안 설정 변경, VM·파이 접속은 하지 않는다.
 
-실제 GPU 연산·VRAM 최고 사용량·학습 시간·export 성공·Hailo 호환성은 **확인 못함**이다.
+위 내용은 설치 전 점검 기록이다. 승인 후 GPU 연산·학습·ONNX export의 실제 검증은 아래에 누적한다. Hailo 컴파일·실기 호환성은 확인 못함이다.
 
 ## 실행 환경 확정 — 2026-11-08 사용자 진행 승인 후
 
@@ -60,3 +60,7 @@ Python 3.11을 설치하지 않고 **기존 Python 3.12.10**으로 `C:/fridge_pr
 - 원본 사전학습 가중치: `C:/fridge_project/weights/yolov8n.pt`, 공식 assets v8.3.0, **6,549,796 bytes**, SHA256 `f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36`.
 
 컴파일 타깃은 사용자 정정에 따라 **HAILO8L / `hailo8l`**이다. 학습과 ONNX export 설정은 유지한다. VM/파이에는 접속하지 않았으며 HEF 컴파일·런타임 성공은 아직 확인 못함이다. 본 학습 결과는 완료 후 RESULTS.md에 기록한다.
+
+## V2 데이터 정정 후 실행 — 2026-11-08
+
+Python/패키지/드라이버는 변경하지 않았다. 동일 C:/fridge_project/.venv-fridge를 사용한다. V1의실제95epoch/ONNX실행과라벨결함을구분한다. Green Banana와Lemon매핑을정정하고같은YOLOv8n/15종을V1 last.pt에서추가미세조정중이다. V2 1epoch학습/검증155.18초, ONNX export/checker통과(1×3×640×640,opset11). V1평가수치는철회했고V2에서모든평가를다시한다. 모델구조/클래스ID/ONNX설정은동일하며원본데이터와기존환경을보존한다.

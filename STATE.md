@@ -27,22 +27,21 @@
 10 strawberry  11 mushroom    12 potato      13 onion       14 cabbage
 ```
 
-`egg`, `milk`를 포함했던 이전 조사표의 ID를 복사하지 않는다. 실제 데이터 감사에서 상자가 약 50개 미만인 등 빈약한 클래스는 사용자에게 알리고 교체/제외를 검토한다. 아직 라벨을 받지 않아 클래스별 충분성은 확인 못함이다.
+`egg`, `milk`를 포함했던 이전 조사표의 ID를 복사하지 않는다. 실제 데이터 감사에서 상자가 약 50개 미만인 등 빈약한 클래스는 사용자에게 알리고 교체/제외를 검토한다. 현재 V2의 모든15종은 train50상자 이상이고 val/test/calib 예제가 있다. 클래스별 분포·장면 다양성의 편중은 DATA_SOURCES와 최종 RESULTS에 기록한다.
 
-## 실제 완료와 현재 진행
+## 실제 상태 — 정정본 V2 진행 중
 
-- 사용자는 질문 없이 다운로드·별도 Python3.12 환경 설치·학습·평가·ONNX export를 끝까지 진행하도록 승인했다. `hailo8` 타깃은 **`hailo8l`**로 정정했다. 최신 원격 HANDOFF 정정 커밋 `bdf5a40`을 fast-forward한 뒤 작업했다.
-- `C:/fridge_project/.venv-fridge` 생성·지정 패키지 설치·pip check·RTX5070 실제 GPU 행렬 연산 통과. Python3.11 신규 설치·시스템/드라이버 변경 없음. 첫 Ultralytics import의 공용 설정 초기화 부작용과 이후 프로젝트 설정 격리는 ENV에 기록했다.
-- LVIS 약1.435GB, Bangladesh v1 약227.4MB, 공식 yolov8n.pt 약6.55MB 수신·길이/해시 확인. aicook은 공개 접근 제한으로 건너뛰었다. 수동 수신 위치: `C:/fridge_project/incoming/aicook_v1/`.
-- 데이터 감사: 22개 모호한 LVIS 이미지 격리, BD Lemon 6,023상자 매핑 제외, 영상/근접 이미지 그룹 분할, 클래스별 시각 표본60개 확인. 완전 동일 이미지 중복0그룹, pHash 근접772쌍 발견. 15종 모두 학습 상자50개 이상 확보.
-- 최종 사본: train7,208 / val1,410 / test1,273 / 별도calib1,024 이미지. 그룹/해시 기준 분할 겹침 없음. 세부 조건·한계는 DATA_SOURCES 참고.
-- **1 epoch 학습+검증+ONNX export+checker 통과**: 약189.82초, 입력1×3×640×640/opset11.
-- 원본 COCO 사전학습 모델의 기존5종 기준 평가를 고정 test에서 기록했다. 본 학습 조건은 그 평가 전에 정했고 결과로 모델/분할을 바꾸지 않았다.
-- **본 학습 실행 중**: `epochs=100`, `patience=20`, batch8, imgsz640, workers4, FP32, seed0. 진행 정보는 `C:/fridge_project/metadata/main_progress.json`, 로그는 `logs/train_main.log`. 시험 모델은 `runs/detect/smoke_1epoch/weights/`이며 최종 성능으로 보고하지 않는다.
+- 기존 환경/GPU 연산·공개자료 수신·15종 사본 구성·V1 학습95epoch/ONNX export는 실제 수행했다. V1은79epoch 후 프로세스 종료를 확인해80부터재개했으며 원본체크포인트/로그를백업했다. 기록된V1학습/검증합계6642.14초이며 유실부분/비활성공백은제외다.
+- 최종예측표본검토에서 **BD Green Banana→banana 매핑 누락**과 **BD Lemon라벨을색상만으로제외한판단**을 발견해 정정했다. **앞서보고한V1평가수치는철회한다.** V1모델/로그/원본과 reports_history의보고서는보존한다.
+- V2는프로젝트내부정정본이다. 공개원본Mendeleyv1을유지한다. **이미지·분할·그룹·클래스ID는같고**, 원본XML라벨매핑만정정했다. 예측상자를정답으로쓰지않았다. 저자Lemon라벨은사용하되실제레몬/라임종일치여부는미확인이다.
+- V2: train7208장/141762상자, val1410장/21707상자, test1273장/18442상자, 별도calib1024장. 데이터경로 `C:/fridge_project/v2/datasets/fridge15/data.yaml`, calib `C:/fridge_project/v2/calib/`. 원본/사본해시·분할·그룹동일검사통과, 클래스0~14변경없음.
+- **V2 1epoch 학습/검증155.18초 및ONNX export/checker통과**, 입력1×3×640×640/opset11. 원본COCO5종의정정GT기준baseline도다시기록했다.
+- 현재V2추가미세조정중: V1의마지막95epoch last.pt에서동일YOLOv8n/15종을새optimizer로학습한다. V1의잘못된검증점수로초기모델을고르지않고마지막체크포인트를사용했다. 시험본은본학습에쓰지않는다. epochs100/patience20/batch8/imgsz640/workers4/FP32/seed0을적용하며 **V2 val로만best를선택**한다.
+- 진행: `C:/fridge_project/v2/metadata/main_progress.json`, `v2/logs/train_main.log`, 전체후속순서 `v2/logs/pipeline.log`. 실행중인작업을중복시작하지않는다. 기존C:/fridge_project/deliverables는V1이므로최종전달본으로사용하지않는다.
 
-## 미수행과 다음 작업
+## 아직 미완료
 
-본 학습 완료, 최종 best.pt·ONNX, 최종 15종 test 성능·기존5종 전후 비교·PT/ONNX 차이는 아직 확정하지 않았다. 학습 완료 후 RESULTS를 실제 수치로 갱신한다. HEF 컴파일·파이 실행은 사용자 노트북/파이 담당이며 집 PC에서는 수행하지 않는다.
+V2추가학습완료·최종best.pt/best.onnx·정정GT기준전체15종/COCO5종평가·PT/ONNX비교는진행중이다. 완료후RESULTS/ENV/STATE/일지를실제수치로갱신한다. HAILO8L HEF컴파일·파이실행·실제냉장고성능은집PC에서검증하지않았고VM/파이에접속하지않는다.
 
 ## 승인·보존 제약
 
@@ -60,4 +59,4 @@
 
 ## 기록
 
-[2026-11-08 작업일지](Work_Logs/2026-11-08.md): 조사01, 전이학습 방향02, 초기 Git 저장03, 별도 저장소 이전04, 집 PC 사전 점검05, 점검 문서 Git 정리06, 실제 환경/데이터/시험/본학습 시작07. Git 업로드 성공은 push 후 원격 main·파일 SHA를 대조해 최종 응답에서 확인한다.
+[2026-11-08 작업일지](Work_Logs/2026-11-08.md): 조사01, 전이학습 방향02, 초기 Git 저장03, 별도 저장소 이전04, 집 PC 사전 점검05, 점검 문서 Git 정리06, 실제 환경/데이터/시험/본학습 시작07, 중단 복원08, 라벨 매핑 정정·V2 진행09. Git 업로드 성공은 push 후 원격 main·파일 SHA를 대조해 최종 응답에서 확인한다.
