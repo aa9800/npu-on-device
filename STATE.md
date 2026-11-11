@@ -1,6 +1,12 @@
 # Current State — NPU On-Device
 
-기준: **2026-11-09 KST**, 수행자 Codex · 비공개 저장소 `aa9800/npu-on-device`.
+기준: **2026-11-11 KST**, 수행자 Codex · 비공개 저장소 `aa9800/npu-on-device`.
+
+## V4 로컬 산출물과 음식 목록 평가 — 2026-11-11
+
+- 집 PC `C:/fridge_project/v4/deliverables/`에 YOLOv8n과 YOLOv8s의 PT·ONNX가 있고 두 모델의 파일 SHA256과 클래스 맵을 확인했다. 이전 V3 문서와 ZIP은 당시 결과이며, 이 ZIP에는 V4가 들어 있지 않다.
+- V4 성능 조사에서 기존 네 체크포인트를 검증 1,410장으로 평가했다. 음식 이름 목록 기준에서 V4-n 실제 사진만 학습한 별도 실험 체크포인트의 고정 conf 0.25 F1은 78.7%, 전체 목록 완전 일치는 611/1,410이었다. 현재 검증의 장면을 나눠 임계값을 튜닝했을 때 고정값보다 낮았다. [실험 조건과 개선 순서](PERFORMANCE_RESEARCH.md)
+- V4 실제 냉장고 인식, Hailo-8L 컴파일 및 파이 성능·서버 전송은 확인 못함이다. 배포 모델과 임계값은 이번 조사에서 확정하지 않았다.
 
 ## 완료 작업 Git 정리 — 2026-11-09
 
@@ -16,7 +22,7 @@
 - 세추론의Python소켓호출시도0건, 이번공용AppData설정파일SHA256불변. OS전체/네이티브네트워크감사를뜻하지않는다. 설정은도구자체runtime_config에격리했다.
 - 실제HEF출력/원시텐서어댑터는아직없다. VM/파이에서후처리결과를정해진JSON으로저장하면비교할수있다. 입출고트래커·미확인객체검출·알레르기/기한로직은이번도구에포함하지않는다.
 
-## 모델 추가 실험까지 완료 — 최신 모델 V3
+## 11월 9일 시점 모델 기록 — V3
 
 11월8일 사용자 후속 승인으로 같은 YOLOv8n을 낮은 학습률로 추가 학습했다. **검증 분할에서 개선돼 V3를 최종 채택**했다. 데이터는 라벨 정정본 V2 그대로이며, 원본과 V2 모델/ZIP은 보존했다. [RESULTS.md](RESULTS.md), [EXPERIMENTS.md](EXPERIMENTS.md)에 실제 수치와 선택 근거를 기록했다.
 
@@ -38,7 +44,7 @@
 | 고정 비교 입력24PNG·PT/ONNX기대출력 | `C:/fridge_project/v3/deliverables/hef_reference/` |
 | 실제 실행 근거 | `C:/fridge_project/v3/metadata/`, `logs/`, `runs/`, `scripts/` |
 
-모델/PT/ONNX/YAML 체크섬은 RESULTS, ZIP 실제크기·SHA256·CRC 검사는 `v3/metadata/transfer_archive.json`을 본다. ZIP은 원본 학습데이터/가상환경을 포함하지 않는다. 기존V2전달본은 보존하지만 새로 컴파일할 최종본은 V3를 사용한다. Git에는 작은문서와PC도구소스/검증요약을올리고모델/데이터/가상환경은제외한다.
+모델/PT/ONNX/YAML 체크섬은 RESULTS, ZIP 실제크기·SHA256·CRC 검사는 `v3/metadata/transfer_archive.json`을 본다. ZIP은 원본 학습데이터/가상환경을 포함하지 않는다. 기존V2전달본은 보존하지만 이 절의 11월 9일 전달본에는 V3가 포함된다. V4 위치와 검증 상태는 문서 상단을 참고한다. Git에는 작은문서와PC도구소스/검증요약을올리고모델/데이터/가상환경은제외한다.
 
 고정 비교 입력24장은 calib에서 골라640PNG로 준비했으며 원본 라벨 기준15종을 포함한다. conf0.25/NMS IoU0.7/max_det300/CPU에서 PT500개·ONNX500개가 동일클래스 IoU≥0.95로 모두 대응됐다. 이것은 float변환 정합성 점검이며 GT기반 정확도나 HEF 성공 판정이 아니다. [VM_CHECK.md](VM_CHECK.md)에 변환 비교 순서를 정리했다.
 
