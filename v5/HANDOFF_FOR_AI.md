@@ -15,7 +15,7 @@
 2. `fridge15_v5/COMPILE.md` 순서대로 ONNX → HEF 컴파일 (모델 이름 **yolov8s**, 대상 **hailo8l**, 15클래스).
 3. 컴파일한 HEF로 `hef_reference/images/` 24장을 추론해 `expected_onnx.json` 과 비교 (양자화 손실 확인).
 4. `hailortcli run` 으로 칩 처리량 측정, 파이 실제 파이프라인 FPS 측정.
-5. s가 막히거나 느리면 **예비 YOLOv8n ZIP** 으로 같은 절차를 반복한다 (6절).
+5. s가 막히거나 느리면 **예비 YOLOv8n ZIP**(`fridge15_v5n_yolov8n_hailo8l.zip`)으로 같은 절차를 반복한다 (6절).
 6. 파이 쪽은 `pi_integration/fridge_events.py` 로 넣음/뺌 이벤트를 만든다 (`INTEGRATION.md`).
 
 **학습은 더 이상 할 수 없다.** 사용자가 집 PC(RTX 5070)를 내일부터 쓸 수 없다고 했다. 노트북에서 재학습을 시도하지 말고, 있는 모델(V5-s, 예비 V5-n) 안에서 해결한다.
@@ -141,14 +141,25 @@ hailortcli run yolov8s.hef
 
 ---
 
-## 6. 예비 모델 V5-n (진행 중)
+## 6. 예비 모델 V5-n (완료)
 
 - 이유: Hailo-8L에서 s가 컴파일 실패하거나 너무 느릴 때를 위한 보험. 공개 속도표(Hailo 자체 자료, **Hailo-8 기준**)는 yolov8n 1,036 FPS, yolov8s 491 FPS. Hailo-8L은 더 느리고 정확한 값은 확인 못함.
-- 같은 V5 데이터, COCO yolov8n.pt에서 시작, 같은 설정. 2026-11-14 00시경 집 PC에서 학습 시작, 새벽 4시 전후 완료 예상.
-- 완료 후 집 PC에서 평가·ONNX·예비 ZIP을 만들고, 사용자가 내일 클라우드(드라이브)에 올린다. 이름은 `fridge15_v5n_yolov8n_hailo8l.zip` 로 할 예정. **이 문서를 쓰는 시점에는 아직 없다.** 수치와 SHA256은 그 ZIP 안 문서와 이 저장소의 후속 커밋을 본다.
-- 쓰는 법: 명령어의 `yolov8s` 를 `yolov8n` 으로 바꾸고 같은 절차. 말단 노드 이름은 n도 `/model.22/...` 로 같은 패턴이지만 예비 ZIP의 `handoff_info.json` 으로 확인한다.
+- 같은 V5 데이터, COCO yolov8n.pt에서 시작, 같은 설정. 120epoch 완료(약 4.2시간).
+- 전달 ZIP: **`fridge15_v5n_yolov8n_hailo8l.zip`** — 154,831,573 bytes, SHA256 `25c014fa3dd9cb5256a59892dead8ea4c871ff71bf08ed6afaa3fd2146c32852`. 사용자가 클라우드(드라이브)에 올린다. 풀면 `fridge15_v5n/`. 이 ZIP의 문서·코드는 Codex 검수 반영 후 판이다.
+- best.pt SHA256 `52b41781fdb20bbd30782d196aafb9d05836997bf8e369b2ce645510f3c28a4a`, best.onnx SHA256 `e200b3cd9504bbf884c51868a687e84b445c5191bfaf345a61d4e8463e83d290`. 입출력·출력 노드 6개 이름·클래스 순서·calib는 V5-s와 같다.
 
----
+| test 세트 | V5-n mAP50 / 50-95 | V5-s mAP50 / 50-95 |
+|---|---|---|
+| Open Images 낱개 실제 사진 (1,017) | 55.54 / 44.67 | 58.77 / 47.82 |
+| 같은 세트 큰 물체만 (451) | 67.17 / 58.17 | 68.87 / 60.91 |
+| 위 시점 손에 든 장면, 생성 (122) | 87.52 / 76.70 | 87.31 / 78.75 |
+| 기존 시장·식탁 사진 (1,273) | 34.69 / 20.75 | 39.86 / 24.69 |
+
+- 실제 사진 기준 n이 s보다 1.7~3.2%p 낮다. 손에 든 큰 물체 조건에서는 차이가 작다.
+- 권장 conf: Open Images val 0.51, 위 시점 val 0.53 (평균 F1 최대). PC CPU ONNX 지연 약 24ms(s 약 60ms, Hailo 아님).
+- hef_reference는 같은 24장, n 기대 검출 88개 (`v5/backup_n/expected_onnx_n.json`). PT/ONNX 모두 88개.
+- 쓰는 법: `hailomz compile yolov8n --ckpt model/best.onnx --hw-arch hailo8l --calib-path calib --classes 15`. 나머지 절차는 s와 같다.
+- 판단 기준(제안): s가 컴파일되고 실제 파이프라인 FPS가 넣는 순간을 잡기에 충분하면 s. 아니면 n. 정확도 차이는 위 표 수준이다.
 
 ## 7. 어떻게 여기까지 왔나 (실패 포함)
 
