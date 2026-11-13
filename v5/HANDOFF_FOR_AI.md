@@ -7,6 +7,8 @@
 
 ## 0. 지금 해야 할 일 (요약)
 
+> **주의:** 드라이브 ZIP 안의 문서(`COMPILE.md`, `INTEGRATION.md`)와 `pi_integration/` 코드는 2026-11-14 Codex 검수 전 판이다. 모델·calib·기대 출력은 그대로 유효하고, **문서와 코드는 이 저장소 `v5/` 판을 우선한다.** 고친 내용: HEF 출력에 `postprocess_raw.py` 를 쓰지 말 것, calib 일부 시험 시 앞 256장 금지, 예비 n 사용법, `labels_hailo.json` ID 차이, 이벤트 판정 버그 2개.
+
 1. 사용자가 Google 드라이브에 올린 **`fridge15_v5_yolov8s_hailo8l.zip`** 을 노트북 VM으로 옮긴다.
    - 크기 197,125,974 bytes, SHA256 `bff42862aa675fc4884e0d62ed56c95c70dbc783c4bea52506946ca5b84ec7a3`
    - 풀면 `fridge15_v5/` 폴더. 그 안 `SHA256SUMS.txt` 로 `sha256sum -c SHA256SUMS.txt`.
@@ -56,7 +58,7 @@
 | 위 시점 손에 든 장면(SDXL 생성, 학습에서 뺀 122장) | 122 | 87.31 | 78.75 | 낮음. 학습과 같은 생성기·같은 자동 라벨이라 부풀려짐. 모델 비교용 |
 | 기존 시장·식탁 사진 test | 1,273 | 39.86 | 24.69 | 참고. 사용 장면과 다른 무더기 사진 |
 
-- PT와 ONNX는 네 세트 모두 소수 다섯째 자리까지 같다.
+- PT와 ONNX의 mAP 차이는 네 세트 모두 0.01%p 이하다(예: 47.82 vs 47.83).
 - 클래스별 AP50 (Open Images test): apple 71, banana 74, orange 56, broccoli 64, carrot 25, tomato 68, cucumber 61, bell_pepper 70, lemon 75, strawberry 34, mushroom 73, potato 36, cabbage 55. **eggplant·onion은 Open Images에 없어 실제 사진 평가가 없다.**
 - 위 시점(생성) AP50: apple 97, banana 66, orange 94, broccoli 88, carrot 72, tomato 82, cucumber 100, eggplant 100, bell_pepper 92, lemon 97, strawberry 86, mushroom 78, potato 69, onion 89, cabbage 100 (클래스당 8장 안팎이라 흔들림 큼).
 - 운영 임계값: 검증 세트 평균 F1 최대 conf = Open Images val 0.55, 위 시점 val 0.53. 한 프레임 단독 판단은 0.50~0.55, 여러 프레임 누적 판정은 0.40 권장.
@@ -83,7 +85,7 @@ fridge15_v5/
 
 - **calib 구성:** 위 시점 손에 든 장면 400(학습분에서) + Open Images train 400 + 기존 V2 calib 224. 평가(val/test) 사진은 넣지 않았다. V3 때 calib(`v2/calib`)와 다르다. **새 calib를 쓴다.**
 - **hef_reference:** 위 시점 test 12장 + Open Images test 낱개 12장을 Ultralytics LetterBox 640(auto False, center True, 빈칸 114)으로 만든 PNG. 기대 출력은 conf 0.25, 클래스별 NMS IoU 0.7, 640 PNG 위 xyxy 픽셀. PT/ONNX 모두 검출 94개, 24장 모두 같은 클래스.
-- `labels_hailo.json` 은 0번에 `unlabeled` 를 두는 hailo-apps 류 관례에 맞춘 것이다. 실제 쓰는 앱이 0번부터 클래스를 기대하면 `classes.json` 을 쓴다. **어느 쪽인지 확인 못함.**
+- `labels_hailo.json` 은 0번에 `unlabeled` 를 두는 hailo-apps 류 관례에 맞춘 것이다(클래스 k → 인덱스 k+1). 실제 쓰는 앱이 0번부터 클래스를 기대하면 `classes.json` 을 쓴다. **어느 쪽인지 확인 못함.** 이벤트 코드에는 항상 0~14 ID를 넘긴다.
 
 이 저장소의 `v5/` 폴더에도 같은 문서·코드·기대 출력 JSON이 있다(사진·모델·calib는 Git에 없음).
 
@@ -112,7 +114,7 @@ hailomz compile yolov8s --ckpt model/best.onnx --hw-arch hailo8l --calib-path ca
 
 - 입력: `hef_reference/images/*.png` 는 이미 640×640. 크기를 다시 바꾸지 않는다. RGB uint8.
 - Hailo NMS 출력은 보통 클래스별 `[ymin, xmin, ymax, xmax, score]` 0~1. 실제 형식을 확인하고 ×640, xyxy로 바꿔 `expected_onnx.json` 과 비교한다.
-- **비교 실행 스크립트는 없다.** Hailo 런타임 API를 집 PC에서 확인할 수 없어 만들지 않았다. VM의 Hailo 예제 코드로 24장을 추론하고 결과를 JSON으로 저장해 비교하는 작은 스크립트를 노트북에서 만든다. 저장소 `pc_tools/compare_outputs.py` (V3 때 만든 출력 대응 비교 도구)가 형식만 맞추면 재사용 가능할 수 있다(이번 V5 형식으로 실행해 보지는 않음).
+- **비교 실행 스크립트는 없다.** Hailo 런타임 API를 집 PC에서 확인할 수 없어 만들지 않았다. VM의 Hailo 예제 코드로 24장을 추론하고 결과를 JSON으로 저장해 비교하는 작은 스크립트를 노트북에서 만든다. 저장소 `pc_tools/compare_outputs.py` (V3 도구)는 **그대로 쓰면 실패한다**: V5 기대 출력은 최상위 배열이고 도구는 `{"records": [...]}` 객체를 요구한다. 쓰려면 `{"records": <배열>}` 로 감싸고, 이미지 크기 640×640과 `--match-iou 0.5` 를 지정한다(이 조합으로 실행해 보지는 않음).
 - 판정 제안: 기대 검출 94개 중 같은 클래스·IoU 0.5 이상 대응 비율과 점수 차이. 절반 이상 사라지면 RGB/BGR, /255 중복, letterbox 차이부터 의심.
 
 ### 속도
@@ -130,7 +132,8 @@ hailortcli run yolov8s.hef
 - 좌표 되돌리기: `x = (x640 - left) / r`, `y = (y640 - top) / r`.
 - NMS 없는 원시 출력이면 `pi_integration/postprocess_raw.py` 의 `decode(out, conf, iou)` (PC에서 Ultralytics와 24장 모두 같은 결과 확인).
 - 이벤트: `pi_integration/fridge_events.py` 의 `InsertionDetector`.
-  - 기본값 conf 0.40, 최근 8프레임 중 3번 이상, 사라진 지 4프레임, 화면 이동 15% 이상, cooldown 2초.
+  - 기본값 conf_th 0.40, min_hits 3, lost_frames 4(연속 미검출이면 트랙 종료), min_travel 0.15(트랙 처음~끝 화면 이동 비율), cooldown 2초.
+  - 2026-11-14 Codex 검수로 고친 판(트랙 전체 이동 사용, 끊긴 관측 미연결). **전달 ZIP 안의 `fridge_events.py` 는 고치기 전 판이다. 이 저장소의 판을 쓴다.**
   - `inside_edge` (bottom/top/left/right): 화면의 어느 쪽이 냉장고 안쪽인지. **카메라 설치 방향에 맞춰 정한다.**
   - 출력: `{"event": "in"|"out", "class_id", "class", "conf", "frames", "t"}`
   - `python fridge_events.py` 로 자기 점검(`self-test ok`).
@@ -186,6 +189,6 @@ hailortcli run yolov8s.hef
 ## 10. 실제 영상이 생기면 (가장 큰 개선)
 
 1. 냉장고 위에서 아래로, 과채류를 하나씩 들고 넣는 짧은 영상을 찍는다(15종 중 일부라도).
-2. 그 영상으로 `fridge_events.py` 의 conf, window/min_hits, inside_edge를 맞춘다.
+2. 그 영상으로 `fridge_events.py` 의 conf_th, min_hits, lost_frames, min_travel, inside_edge를 맞춘다.
 3. 놓치거나 헷갈리는 클래스를 기록한다.
 4. 학습이 다시 가능해지면 그 영상 프레임 일부를 라벨링해 학습에 넣는다. 공개 데이터 어떤 것보다 효과가 클 것으로 본다(추측).

@@ -27,7 +27,7 @@
 
 - **입력:** 640×640 RGB. 원본 프레임을 비율 유지로 줄이고 남는 곳을 회색(114)으로 채우는 letterbox. HEF는 uint8 그대로 넣는다(/255는 HEF 안에서).
 - **출력(HEF, NMS 포함 컴파일 시):** 클래스별 상자 목록. 형식은 컴파일 후 실제로 확인한다(`COMPILE.md` 3절).
-- **출력(NMS 없음 / PC ONNX):** `[1,19,8400]` → `pi_integration/postprocess_raw.py` 의 `decode()` 로 변환. 이 코드는 PC에서 Ultralytics 결과와 24장 모두 같은 클래스가 나오는 것을 확인했다.
+- **출력(PC ONNX):** `[1,19,8400]` → `pi_integration/postprocess_raw.py` 의 `decode()` 로 변환. PC에서 Ultralytics 결과와 24장 모두 같은 클래스, 94개 상자 모두 1픽셀 이내로 확인했다. **HEF 출력에는 쓰지 않는다.** HEF를 NMS 없이 6개 Conv 말단에서 잘라 컴파일하면 원시 헤드 텐서가 나와 DFL·좌표 디코딩이 따로 필요하다. Hailo NMS 포함 컴파일(기본)을 권장한다.
 - **좌표 되돌리기:** letterbox 비율 `r` 과 여백 `left, top` 으로 `x = (x640 - left) / r`.
 
 ## 권장 설정
@@ -37,7 +37,7 @@
 | conf (한 프레임 단독 판단) | 0.50~0.55 | 검증 세트에서 평균 F1 최대: Open Images 0.55, 위 시점 0.53 |
 | conf (여러 프레임 누적 판정) | 0.40 | 누적 판정이 한 프레임 오검출을 걸러 주므로 조금 낮춰 놓침을 줄인다 |
 | NMS IoU | 0.7 | 학습·평가와 같은 값 |
-| 누적 판정 | 최근 8프레임 중 3번 이상 | `fridge_events.py` 기본값. **실제 영상으로 다시 맞춰야 함** |
+| 누적 판정 | 3번 이상 보이고, 4프레임 연속 안 보이면 트랙 종료, 화면 15% 이상 이동 | `fridge_events.py` 기본값. **실제 영상으로 다시 맞춰야 함** |
 
 ## 이벤트 형식 (`fridge_events.py` 출력)
 
@@ -47,7 +47,8 @@
 
 - `event`: `in`(넣음) / `out`(뺌). 물건이 화면의 `inside_edge` 쪽으로 움직이다 사라지면 `in`. 카메라 설치 방향에 맞춰 `inside_edge` 를 `bottom/top/left/right` 중 하나로 정한다.
 - 같은 클래스는 `cooldown`(기본 2초) 안에 한 번만 낸다.
-- 자기 점검: `python fridge_events.py` → `self-test ok`.
+- 자기 점검: `python fridge_events.py` → `self-test ok (4 cases)` (빠른/느린 이동, 끊긴 관측, 반대 방향).
+- 클래스 ID는 0~14 (`classes.json`). `labels_hailo.json` 처럼 0번이 배경인 앱 출력은 1을 빼서 넘긴다.
 
 ## 성능 (정직하게)
 
@@ -64,7 +65,7 @@
 
 ## 실제 영상을 받으면 꼭 할 것
 
-1. 넣는 장면 영상 몇 개로 `conf`, `window/min_hits`, `inside_edge` 를 맞춘다.
+1. 넣는 장면 영상 몇 개로 `conf_th`, `min_hits`, `lost_frames`, `min_travel`, `inside_edge` 를 맞춘다.
 2. 클래스별로 놓치는 것/헷갈리는 것을 기록해 학습 담당에게 보낸다. 실제 영상 일부를 학습에 넣는 것이 지금 가장 효과가 큰 개선이다.
 
 ## 라이선스·출처
