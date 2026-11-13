@@ -1,0 +1,63 @@
+{
+  "model": "YOLOv8s V5",
+  "pt_sha256": "d7663c9855464feec289f6c2f37ca0e4ac49730889a861f8e95420dcd09c87e5",
+  "onnx_sha256": "b4834e4cc843a06d8b890411f5819ec9c153730933c3524bfc8a5e3a683fefdb",
+  "graph": {
+    "nodes": 259,
+    "opset": 11,
+    "input": {
+      "images": [
+        1,
+        3,
+        640,
+        640
+      ]
+    },
+    "output": {
+      "output0": [
+        1,
+        19,
+        8400
+      ]
+    },
+    "detector_final_conv_candidates": [
+      "/model.22/cv2.0/cv2.0.2/Conv",
+      "/model.22/cv3.0/cv3.0.2/Conv",
+      "/model.22/cv2.1/cv2.1.2/Conv",
+      "/model.22/cv3.1/cv3.1.2/Conv",
+      "/model.22/cv2.2/cv2.2.2/Conv",
+      "/model.22/cv3.2/cv3.2.2/Conv"
+    ]
+  },
+  "calib": {
+    "images": 1024,
+    "hh_top": 400,
+    "openimages_train": 400,
+    "v2_calib": 224
+  },
+  "reference": {
+    "images": 24,
+    "pt_dets": 94,
+    "onnx_dets": 94,
+    "images_same_classes": 24
+  },
+  "latency": {
+    "device": "PC CPU (Ryzen 7 7800X3D), onnxruntime CPUExecutionProvider, batch1 640",
+    "median_ms": 59.93,
+    "note": "Hailo-8L/파이 성능이 아님"
+  },
+  "threshold": {
+    "oi_val": {
+      "best_conf": 0.5495495495495496,
+      "mean_f1": 0.5750853048916327,
+      "f1_at_0.25": 0.5259872561186498,
+      "f1_at_0.40": 0.5660207192158652
+    },
+    "hh_val": {
+      "best_conf": 0.5335335335335335,
+      "mean_f1": 0.7520240707538639,
+      "f1_at_0.25": 0.7390653963576813,
+      "f1_at_0.40": 0.7380970948134422
+    }
+  }
+}

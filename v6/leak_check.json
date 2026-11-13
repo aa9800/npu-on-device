@@ -1,0 +1,181 @@
+{
+ "legacy_val": {
+  "n": 1410,
+  "overlap": 747,
+  "examples": [
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_0040ab2b58269e50c80f.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000212462_jpg.rf.a5c62ce36f9670ae9772d7d1a310b8cd.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_005e6a2017122da832ea.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000507318_jpg.rf.36320ca732e359d3512d34a952aab2be.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_00a8c290cfde645ce081.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000050782_jpg.rf.034319af93ace575667c8a82a15fe323.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_00b1c591d00a1c31af5e.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000060467_jpg.rf.f88efe49c62b09856a3cb6bb317a9a4d.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_01b34026ce180829ba5e.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000345497_jpg.rf.631ed0dbf47aee3c935b1785e0ed0a1e.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_020630c74477d8f4d4d5.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000114335_jpg.rf.c4802727ce2cd382190af3e1a4783b74.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_02b317b63382534cc84c.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000248920_jpg.rf.8ba8b74bb57df3de70d84c225323080a.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_035c0542f71095b2b529.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000525272_jpg.rf.0552ac479243da7083ce2e1773549164.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_037828619ac50b7aaa6f.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000577128_jpg.rf.24cd67e9d2e2a55917d7c0d50b13ecba.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_0392d1fc11faa8e79a3e.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000053015_jpg.rf.7c46c080e8acff4fae5749f640630b4d.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_03ac5b5dc6fafcabe8ea.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000487338_jpg.rf.e0d2d5602d5bf167790d3912af01ce20.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/val\\lvis_04972462c707e03cf813.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000503137_jpg.rf.1589af20a7f3f18e35621477824d4853.jpg",
+    0
+   ]
+  ]
+ },
+ "legacy_test": {
+  "n": 1273,
+  "overlap": 586,
+  "examples": [
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_00712f72c2575e2561b6.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000304744_jpg.rf.e3688757cbcb2fa1e5c4affdb65f9105.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_00a02c41895d8d6804f0.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000274835_jpg.rf.20d8d373137874f1fb8b6256c27facc4.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_014a48386ffe94aa9cb2.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000551908_jpg.rf.9923a0167c7f6f9d93eabf5ea5e41e2c.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_01c16e3ae938a3c2d557.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000377611_jpg.rf.de3c530ed7f4a87b39c9a383b292fdbd.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_020ea8fcd7a8f5b59869.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000210103_jpg.rf.4f7ca4531d252822f65ab9b78b97af0e.jpg",
+    2
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_02aba5f35b3697205759.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000377371_jpg.rf.f8165d59b11a2e0baef075b263b0e3eb.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_02de60294413f8b8bf3b.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000501029_jpg.rf.d8f13bfa48ab01cde0b1c877ba4cdfea.jpg",
+    2
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_03363d16badeb25a7041.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_20240327_3f803a6c-9204-4ddd-934a-cbbbefbdf14f_1_png.rf.2a8ccc0e41c67a7a14a2ac789ff97a2b.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_04092af8586b1873cc8c.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000427802_jpg.rf.436b087fc9b75f5a02512a72ce5174d8.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_04141058005d049dfa34.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_20240329_24aa6e29-f1ef-4333-b3b4-6d008a5b5c8c_1_png.rf.0b68b398f0c072418fbda73e5cfd3ff4.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_04165730b61e219bdb58.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000416337_jpg.rf.83e8eae8825f2b1a5de16a84ebbb8975.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v2/datasets/fridge15/images/test\\lvis_04682152f8680c718197.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000218736_jpg.rf.8a4b0da5b2ffdc05718eeaceabfe9e38.jpg",
+    0
+   ]
+  ]
+ },
+ "oi_val": {
+  "n": 325,
+  "overlap": 2,
+  "examples": [
+   [
+    "C:/fridge_project/v5/datasets/oi13/images/val\\oi_8c7d69610416a787.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000013145_jpg.rf.635b5d68e053d6e09244d9de298945b1.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v5/datasets/oi13/images/val\\oi_b2d9f62471971548.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000396193_jpg.rf.7214d38689f4168bf584b82562739c0c.jpg",
+    0
+   ]
+  ]
+ },
+ "oi_test": {
+  "n": 1017,
+  "overlap": 5,
+  "examples": [
+   [
+    "C:/fridge_project/v5/datasets/oi13/images/test\\oi_08ae030230003b95.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000440778_jpg.rf.0f03ed6e8ab8d5cd1058d2f112473255.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v5/datasets/oi13/images/test\\oi_8858d0f8673ca283.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000345497_jpg.rf.631ed0dbf47aee3c935b1785e0ed0a1e.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v5/datasets/oi13/images/test\\oi_aa656887825be414.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000257137_jpg.rf.e2f7f46701351a77adaf0928dfc7013e.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v5/datasets/oi13/images/test\\oi_cf2db30d704d71e4.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000510596_jpg.rf.c4a1e92c1491262c448e7536738cc800.jpg",
+    0
+   ],
+   [
+    "C:/fridge_project/v5/datasets/oi13/images/test\\oi_e6cb4ea00293802d.jpg",
+    "C:/fridge_project/v6/datasets/cvf15/images/train\\cvf_000000231996_jpg.rf.ac5ffc60d11fd19abee28e1ddaa9279d.jpg",
+    0
+   ]
+  ]
+ }
+}

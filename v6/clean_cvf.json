@@ -1,0 +1,7 @@
+{
+  "train_images": 33707,
+  "direct_hits": 1338,
+  "dropped_groups": 1338,
+  "kept": 32369,
+  "dropped": 1338
+}

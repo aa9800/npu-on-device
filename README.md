@@ -1,5 +1,9 @@
 # NPU On-Device — 냉장고 과채류 인식
 
+> **2026-11-14 최신: V5 YOLOv8s (15종, Hailo-8L).** 노트북에서 이어서 작업한다면 [v5/HANDOFF_FOR_AI.md](v5/HANDOFF_FOR_AI.md)부터 읽는다.
+> 전달 ZIP `fridge15_v5_yolov8s_hailo8l.zip`(사용자 Google 드라이브, SHA256 `bff42862aa675fc4884e0d62ed56c95c70dbc783c4bea52506946ca5b84ec7a3`), 컴파일 순서 [v5/COMPILE.md](v5/COMPILE.md), 팀 통합 [v5/INTEGRATION.md](v5/INTEGRATION.md), 결과 [v5/RESULTS_V5.md](v5/RESULTS_V5.md).
+> Open Images test 낱개 실제 사진 mAP50 58.8%(V4-s 31.9%). 아래 내용은 V3 시점 기록이다.
+
 **최신 모델: YOLOv8n / 15종 / HAILO8L(`hailo8l`) 대상.** 집 Windows PC에서 학습·평가·ONNX 준비와 PC 검증 도구까지 완료했다. 실제 HEF 컴파일과 파이 실행은 다음 단계다.
 
 ## 완료한 집 PC 작업
