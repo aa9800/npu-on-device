@@ -2,39 +2,36 @@
 
 A YOLOv8n object detector for 15 kinds of fruit and vegetables, trained to run on a Hailo-8L NPU attached to a Raspberry Pi 5 inside a refrigerator. Training, evaluation, ONNX export and PC-side verification tools are done. **HEF compilation and the run on the Pi have not been done yet.**
 
-| | |
-|---|---|
-| ![YOLOv8n detections on a vegetable market photo](docs/images/demo-market-multiclass.jpg) | ![YOLOv8n detections on lemons and cucumbers](docs/images/demo-lemon-cucumber.jpg) |
-| Tomato, eggplant, carrot, cucumber and lemon detections. | Lemon and cucumber detections; some fruit is missed or boxed loosely. |
-| ![YOLOv8n detections on potatoes](docs/images/demo-potatoes.jpg) | ![Per-class AP50 bar chart](docs/images/per-class-ap50.png) |
-| Potatoes: only a few of many are detected at conf 0.25. | Per-class AP50 on the fixed test set (numbers from [RESULTS.md](RESULTS.md)). |
+![Per-class AP50 bar chart of the final YOLOv8n model](docs/images/per-class-ap50.png)
 
-The three photos are real outputs of the final ONNX model (`pc_tools/run_demo.py`, CPU, FP32, 640 input, conf 0.25, NMS IoU 0.7) on the fixed 24-image comparison set, cropped to remove letterbox padding. The source photos come from the calibration split, which is not used for training or evaluation. Their 640x360 frame size and market scenes match the Bangladesh vegetable dataset (Jahan, Rashid et al. 2025, Mendeley Data, DOI 10.17632/gnc4s3z2mf.1, CC BY 4.0); boxes and labels were drawn by this project.
+Per-class AP50 of the final model (V3) on the fixed 1,273-image test set. Chart drawn with matplotlib from the per-class table in [RESULTS.md](RESULTS.md); no other data.
 
 ## Summary for reviewers
 
-**What.** One detector for 15 produce classes (apple, banana, orange, broccoli, carrot, tomato, cucumber, eggplant, bell pepper, lemon, strawberry, mushroom, potato, onion, cabbage). It starts from the COCO-pretrained `yolov8n.pt`, which already knows 5 of these classes, and fine-tunes on the old 5 and the 10 new classes together so the old ones are not forgotten.
+**What.** One detector for 15 produce classes (apple, banana, orange, broccoli, carrot, tomato, cucumber, eggplant, bell pepper, lemon, strawberry, mushroom, potato, onion, cabbage). It starts from the COCO-pretrained `yolov8n.pt`, which already knows 5 of these classes, and fine-tunes all 15 classes together (the old 5 are fine-tuned too, not frozen). Whether the old 5 kept or gained accuracy was checked only by the 5-class comparison on the fixed test set below.
 
 **Why on-device.** The target is a refrigerator camera: a Raspberry Pi 5 with a Hailo-8L NPU and an IMX708 camera. Recognition should react when food goes in or out and should not depend on a cloud service, so the model has to be small (YOLOv8n, static 640x640 input, opset 11 ONNX) and compile to a Hailo HEF.
 
-**Data.** Public data only, since photographing a real refrigerator was not possible: a LVIS-based fruit and vegetable subset and the Bangladesh vegetable dataset (licenses and limits in [DATA_SOURCES.md](DATA_SOURCES.md)). Splits are grouped by video and near-duplicate hash so the same scene does not land in two splits: train 7,208, val 1,410, test 1,273, plus a separate 1,024-image calibration set for quantization.
+**Data.** Public data only, since photographing a real refrigerator was not possible: a LVIS-based fruit and vegetable subset and the Bangladesh vegetable dataset (licenses and limits in [DATA_SOURCES.md](DATA_SOURCES.md)). Splits: train 7,208, val 1,410, test 1,273, plus a separate 1,024-image calibration set for quantization. Images were grouped by source video and by exact and near-duplicate hashes, and the group and hash overlap between all splits was checked to be zero. This does not guarantee that every similar place or background was separated, and overlap with the COCO images used for pretraining was not checked.
 
-**Results** (final model V3, fixed test set of 1,273 images, 640 input, FP32, conf 0.001, NMS IoU 0.7, max_det 300):
+**Results.** The numbers below are for V3, the model whose test results this README reports. All use the same fixed test set of 1,273 images, 640x640 input, FP32, batch 1, conf 0.001, NMS IoU 0.7, max_det 300.
 
-| Metric | Value |
-|---|---:|
-| mAP50, 15 classes | 33.55% |
-| mAP50-95, 15 classes | 19.72% |
-| Mean AP50 of the 5 COCO classes, before fine-tuning | 17.38% |
-| Mean AP50 of the 5 COCO classes, after fine-tuning | 47.93% |
-| ONNX minus PyTorch mAP50 | -0.000023 percentage points |
+| Metric | Evaluation | Value |
+|---|---|---:|
+| mAP50, 15 classes | 15-class evaluation, CPU | 33.55% |
+| mAP50-95, 15 classes | 15-class evaluation, CPU | 19.72% |
+| ONNX minus PyTorch mAP50 | 15-class evaluation, CPU | -0.000023 percentage points |
+| Mean AP50 of the 5 COCO classes, original COCO `yolov8n.pt` | 5-class comparison, GPU, only those 5 classes' labels and predictions | 17.38% |
+| Mean AP50 of the 5 COCO classes, V3 | 5-class comparison, GPU, same conditions | 47.93% |
+
+The 5-class rows come from a separate comparison and cannot be compared directly with the 15-class rows. A later experiment (V4, YOLOv8n and YOLOv8s, see [STATE.md](STATE.md) and [PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md)) was evaluated on the validation split with a food-name-list metric; it has no test result here, and the model to deploy has not been decided.
 
 Limits that matter when reading these numbers:
 
 - The gain from the last training step (V2 to V3) is small, and some classes went down (AP50-95 fell for apple, eggplant, bell pepper, lemon and strawberry).
 - Lemon, eggplant and bell pepper stay weak (AP50-95 6.37%, 6.75%, 7.58%). Bell pepper boxes are tiny: median 0.389% of the image area.
 - The test set is not a fully blind external benchmark: a label-mapping bug was found while looking at V1 test predictions and then fixed.
-- The V1 numbers were withdrawn because of that bug (Green Banana was not mapped to banana, and the author's Lemon labels had been wrongly excluded). The V1 model and logs are kept, but its scores are not used anywhere.
+- The V1 numbers were withdrawn because of that bug (Green Banana was not mapped to banana, and the author's Lemon labels had been wrongly excluded). Its numbers are excluded from this README and from the final report in RESULTS.md. They still appear in the day-by-day log ([Work_Logs/2026-11-08.md](Work_Logs/2026-11-08.md)) as history, marked as withdrawn; the V1 model and logs are kept.
 - All evaluation is on public still images. Real refrigerator viewpoints, hands moving items, lighting and packaging have not been tested.
 
 **Status.**
@@ -56,7 +53,8 @@ Models, datasets, the Python environment and the handoff ZIPs are **not in Git**
   v3/deliverables/best.onnx         final model, opset 11, images[1,3,640,640] -> output0[1,19,8400], no NMS
   v3/deliverables/best.pt
   v3/deliverables/classes.json      class IDs 0-14
-  v3/deliverables/hef_reference/    fixed 24 comparison images and expected PT/ONNX outputs
+  v3/deliverables/hef_reference/images/              fixed 24 comparison images (default demo input)
+  v3/deliverables/hef_reference/expected_onnx.json    stored ONNX output, required by the default demo
   v2/calib/                         1,024 calibration JPEGs
 ```
 
@@ -68,7 +66,7 @@ Demo on the 24 fixed images (Windows, uses the existing environment, installs an
 & '<project-root>/.venv-fridge/Scripts/python.exe' ./pc_tools/run_demo.py --project-root '<project-root>'
 ```
 
-Each run writes annotated images, `predictions.json` and a comparison with the stored ONNX output to a new `pc_tools/runs/demo_<time>_<id>/` folder (ignored by Git). Use `--source <folder>` for your own photos and `--model <project-root>/v3/deliverables/best.pt --device 0` for the GPU. `pc_tools/infer_images.py` runs on its own with any compatible interpreter. A missing detection does not prove the object is absent, and the output comparison checks conversion consistency, not accuracy or HEF success. Details: [PC_TOOLS.md](PC_TOOLS.md).
+Each run writes annotated images and `predictions.json` to a new `pc_tools/runs/demo_<time>_<id>/` folder (ignored by Git). The comparison with the stored ONNX output (`reference_comparison.json`) is written only when the input is the default fixed folder `hef_reference/images`. Use `--source <folder>` for your own photos and `--model <project-root>/v3/deliverables/best.pt --device 0` for the GPU. `pc_tools/infer_images.py` can also run on its own, but it requires `ultralytics==8.3.161` and raises an error with any other version. A missing detection does not prove the object is absent, and the output comparison checks conversion consistency, not accuracy or HEF success. Details: [PC_TOOLS.md](PC_TOOLS.md).
 
 Draft HEF compile commands for the conversion VM (not run yet):
 
@@ -114,11 +112,13 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 
 ### 결과와 한계
 
-고정 test 1,273장, 640 입력 기준 최종 mAP50은 **33.55%**, mAP50-95는 **19.72%**다. 기존 COCO 5종의 평균 AP50은 **17.38%(학습 전)에서 47.93%**가 됐다.
+고정 test 1,273장, 640 입력 기준 최종 mAP50은 **33.55%**, mAP50-95는 **19.72%**다. 별도의 5종 비교(같은 test, GPU, 해당 5종 라벨과 예측만)에서 기존 COCO 5종의 평균 AP50은 **17.38%(원래 COCO 모델)에서 47.93%(V3)**가 됐다. 기존 5종도 함께 미세조정했으며, 15종 평가와 조건이 달라 직접 비교하지 않는다.
 
 - 마지막 추가 학습(V2→V3)의 개선 폭은 작고, 일부 클래스(사과, 가지, 파프리카, 레몬, 딸기의 AP50-95)는 오히려 낮아졌다.
 - 레몬, 가지, 파프리카는 여전히 약하다.
-- V1 결과에서 라벨 매핑 오류를 발견해 V1 수치는 철회했다. 원본 데이터와 이전 모델은 보존했다.
+- V1 결과에서 라벨 매핑 오류를 발견해 V1 수치는 철회했고 최종 보고에서 제외했다. 작업일지에는 철회 표시와 함께 이력으로 남아 있다. 원본 데이터와 이전 모델은 보존했다.
+- 분할 간 그룹/해시 교집합이 0임은 확인했지만, COCO 사전학습 이미지와의 겹침은 확인하지 않았다.
+- 이 README의 test 수치는 V3 모델 기준이다. 이후 V4 실험(검증 분할, 음식 이름 목록 지표)은 [STATE.md](STATE.md)에 있고, 배포 모델은 아직 정하지 않았다.
 - V1 test 표본을 본 뒤 매핑을 고쳤으므로 test는 완전 블라인드인 외부 평가가 아니다.
 - 공개 정지 이미지 평가이며, 실제 냉장고 시점, 손 가림, 조명, 포장은 검증하지 않았다.
 
@@ -132,7 +132,7 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 & '<project-root>/.venv-fridge/Scripts/python.exe' ./pc_tools/run_demo.py --project-root '<project-root>'
 ```
 
-기존 모델과 가상환경을 쓰며 새로 설치하거나 내려받지 않는다. 사진 24장의 표시 결과와 JSON을 매번 새 폴더에 저장한다. 내 사진 실행법, GPU 옵션, JSON 규격은 [PC_TOOLS.md](PC_TOOLS.md)를 본다. 미검출은 물체가 없다는 보장이 아니고, 출력 일치 검사는 정답 정확도나 HEF 성공 판정이 아니다. 체크섬과 정확한 파일 목록은 [RESULTS.md](RESULTS.md)와 [PC_TOOLS.md](PC_TOOLS.md)에 있다.
+기존 모델과 가상환경을 쓰며 새로 설치하거나 내려받지 않는다. 사진 24장의 표시 결과와 JSON을 매번 새 폴더에 저장한다. 기본 데모에는 `v3/deliverables/hef_reference/expected_onnx.json`이 필요하며, 저장된 ONNX 출력과의 비교는 기본 고정 입력 폴더를 쓸 때만 만든다. `infer_images.py`를 따로 쓸 때는 `ultralytics==8.3.161`이 필요하다. 내 사진 실행법, GPU 옵션, JSON 규격은 [PC_TOOLS.md](PC_TOOLS.md)를 본다. 미검출은 물체가 없다는 보장이 아니고, 출력 일치 검사는 정답 정확도나 HEF 성공 판정이 아니다. 체크섬과 정확한 파일 목록은 [RESULTS.md](RESULTS.md)와 [PC_TOOLS.md](PC_TOOLS.md)에 있다.
 
 ### 다음 작업 (미완료)
 
