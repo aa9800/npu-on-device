@@ -1,6 +1,6 @@
 # Current State — NPU On-Device
 
-기준: **2026-11-11 KST**, 수행자 Codex · 비공개 저장소 `aa9800/npu-on-device`.
+기준: **2026-11-11 KST**, 수행자 Codex · 저장소 `aa9800/npu-on-device`.
 
 ## V4 로컬 산출물과 음식 목록 평가 — 2026-11-11
 

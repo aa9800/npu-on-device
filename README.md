@@ -1,51 +1,147 @@
-# NPU On-Device — 냉장고 과채류 인식
+# NPU On-Device: Refrigerator Produce Recognition
 
-**최신 모델: YOLOv8n / 15종 / HAILO8L(`hailo8l`) 대상.** 집 Windows PC에서 학습·평가·ONNX 준비와 PC 검증 도구까지 완료했다. 실제 HEF 컴파일과 파이 실행은 다음 단계다.
+A YOLOv8n object detector for 15 kinds of fruit and vegetables, trained to run on a Hailo-8L NPU attached to a Raspberry Pi 5 inside a refrigerator. Training, evaluation, ONNX export and PC-side verification tools are done. **HEF compilation and the run on the Pi have not been done yet.**
 
-## 완료한 집 PC 작업
+| | |
+|---|---|
+| ![YOLOv8n detections on a vegetable market photo](docs/images/demo-market-multiclass.jpg) | ![YOLOv8n detections on lemons and cucumbers](docs/images/demo-lemon-cucumber.jpg) |
+| Tomato, eggplant, carrot, cucumber and lemon detections. | Lemon and cucumber detections; some fruit is missed or boxed loosely. |
+| ![YOLOv8n detections on potatoes](docs/images/demo-potatoes.jpg) | ![Per-class AP50 bar chart](docs/images/per-class-ap50.png) |
+| Potatoes: only a few of many are detected at conf 0.25. | Per-class AP50 on the fixed test set (numbers from [RESULTS.md](RESULTS.md)). |
 
-- [x] 공개 데이터 출처·라이선스·다운로드·감사 정리 — [DATA_SOURCES.md](DATA_SOURCES.md)
-- [x] 15종 매핑 정정, train7208/val1410/test1273장과 별도calib1024장 구성
-- [x] Python3.12 별도환경, RTX5070 실제연산·학습 검증 — [ENV.md](ENV.md)
-- [x] V3 추가 학습과 val기준 채택 — [EXPERIMENTS.md](EXPERIMENTS.md)
-- [x] 최종 test평가·COCO5종 전후비교·ONNX export/checker·출력정합성 — [RESULTS.md](RESULTS.md)
-- [x] 사진추론·표시사진/JSON·모델/출력/ZIP검사 코드 — [pc_tools/README.md](pc_tools/README.md)
-- [x] 실제24장 CPU/GPU출력500개 대응, 오류/좌표/구조검사15개, 한줄데모 확인
-- [x] 모델·calib·비교입력 전달ZIP 및 체크섬 준비 — [VM_CHECK.md](VM_CHECK.md)
+The three photos are real outputs of the final ONNX model (`pc_tools/run_demo.py`, CPU, FP32, 640 input, conf 0.25, NMS IoU 0.7) on the fixed 24-image comparison set, cropped to remove letterbox padding. The source photos come from the calibration split, which is not used for training or evaluation. Their 640x360 frame size and market scenes match the Bangladesh vegetable dataset (Jahan, Rashid et al. 2025, Mendeley Data, DOI 10.17632/gnc4s3z2mf.1, CC BY 4.0); boxes and labels were drawn by this project.
 
-고정test1273장·640입력 기준 최종 mAP50 **33.55%**, mAP50-95 **19.72%**다. 기존COCO5종 평균AP50은 **17.38%(학습 전)→47.93%**. 개선폭은 작고 일부클래스는하락했으며 레몬·가지·파프리카는 여전히 약하다. 모든지표의조건·한계는RESULTS를본다. V1라벨오류수치는철회했고원본/이전모델은보존했다.
+## Summary for reviewers
 
-## 바로 실행 — 저장소 폴더의 PowerShell
+**What.** One detector for 15 produce classes (apple, banana, orange, broccoli, carrot, tomato, cucumber, eggplant, bell pepper, lemon, strawberry, mushroom, potato, onion, cabbage). It starts from the COCO-pretrained `yolov8n.pt`, which already knows 5 of these classes, and fine-tunes on the old 5 and the 10 new classes together so the old ones are not forgotten.
 
-```powershell
-& 'C:/fridge_project/.venv-fridge/Scripts/python.exe' './pc_tools/run_demo.py' --project-root 'C:/fridge_project'
+**Why on-device.** The target is a refrigerator camera: a Raspberry Pi 5 with a Hailo-8L NPU and an IMX708 camera. Recognition should react when food goes in or out and should not depend on a cloud service, so the model has to be small (YOLOv8n, static 640x640 input, opset 11 ONNX) and compile to a Hailo HEF.
+
+**Data.** Public data only, since photographing a real refrigerator was not possible: a LVIS-based fruit and vegetable subset and the Bangladesh vegetable dataset (licenses and limits in [DATA_SOURCES.md](DATA_SOURCES.md)). Splits are grouped by video and near-duplicate hash so the same scene does not land in two splits: train 7,208, val 1,410, test 1,273, plus a separate 1,024-image calibration set for quantization.
+
+**Results** (final model V3, fixed test set of 1,273 images, 640 input, FP32, conf 0.001, NMS IoU 0.7, max_det 300):
+
+| Metric | Value |
+|---|---:|
+| mAP50, 15 classes | 33.55% |
+| mAP50-95, 15 classes | 19.72% |
+| Mean AP50 of the 5 COCO classes, before fine-tuning | 17.38% |
+| Mean AP50 of the 5 COCO classes, after fine-tuning | 47.93% |
+| ONNX minus PyTorch mAP50 | -0.000023 percentage points |
+
+Limits that matter when reading these numbers:
+
+- The gain from the last training step (V2 to V3) is small, and some classes went down (AP50-95 fell for apple, eggplant, bell pepper, lemon and strawberry).
+- Lemon, eggplant and bell pepper stay weak (AP50-95 6.37%, 6.75%, 7.58%). Bell pepper boxes are tiny: median 0.389% of the image area.
+- The test set is not a fully blind external benchmark: a label-mapping bug was found while looking at V1 test predictions and then fixed.
+- The V1 numbers were withdrawn because of that bug (Green Banana was not mapped to banana, and the author's Lemon labels had been wrongly excluded). The V1 model and logs are kept, but its scores are not used anywhere.
+- All evaluation is on public still images. Real refrigerator viewpoints, hands moving items, lighting and packaging have not been tested.
+
+**Status.**
+
+- Done: data audit and label correction, training (V1 to V3), test evaluation, before/after comparison for the COCO classes, ONNX export and checks, PC inference and output-comparison tools ([pc_tools/](pc_tools/README.md)), a handoff package for compilation.
+- Not done: HEF compile for `hailo8l`, quantization accuracy, any run on the Raspberry Pi (FPS, latency), the in/out tracker and the expiry and allergy display.
+
+**Next.** Compile the ONNX model to a HEF with Hailo DFC 3.33 and Model Zoo 2.17 for `hailo8l` with 15 classes, then compare HEF and ONNX outputs on the fixed 24 images ([VM_CHECK.md](VM_CHECK.md)). After that, measure FPS and latency on the Pi with the IMX708 camera and add real refrigerator photos to the evaluation ([PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md)).
+
+**Team and role.** This was a university NPU course team project. The author owned the food recognition part (the "Pi B" side: data, training, evaluation, export and the PC tools). A teammate owned face recognition and user information on a second Pi, which is not in this repository. Most commands and documents were produced with AI coding agents under the author's direction; [Work_Logs/](Work_Logs/README.md) records who did what.
+
+## How to run the PC tools
+
+Models, datasets, the Python environment and the handoff ZIPs are **not in Git**. They live in a local project folder (written `<project-root>` below) with this layout:
+
+```text
+<project-root>/
+  .venv-fridge/                     Python 3.12 environment (ultralytics 8.3.161, onnxruntime 1.22.1, torch 2.7.1+cu128)
+  v3/deliverables/best.onnx         final model, opset 11, images[1,3,640,640] -> output0[1,19,8400], no NMS
+  v3/deliverables/best.pt
+  v3/deliverables/classes.json      class IDs 0-14
+  v3/deliverables/hef_reference/    fixed 24 comparison images and expected PT/ONNX outputs
+  v2/calib/                         1,024 calibration JPEGs
 ```
 
-기존모델·가상환경을사용하며새설치/다운로드는하지않는다. 사진24장의표시결과와JSON을매번새폴더에저장한다. 내사진실행법·GPU옵션·JSON규격은 [PC_TOOLS.md](PC_TOOLS.md)를본다. 미검출은물체없음을보장하지않고, 출력일치검사는정답정확도나HEF성공판정이아니다.
+File sizes and SHA-256 checksums are in [RESULTS.md](RESULTS.md) and [PC_TOOLS.md](PC_TOOLS.md).
 
-## 저장소에 있는 것
+Demo on the 24 fixed images (Windows, uses the existing environment, installs and downloads nothing):
 
-- `pc_tools/`: 작은 실행코드8개, 사용법, 기존버전과검증요약. 생성되는사진·로그·설정·캐시는Git에서제외한다.
-- 결과·환경·데이터·실험·인계·작업일지 문서.
-- **모델/데이터/가상환경/대용량ZIP은Git에없다.** 아래집PC로컬경로에보존한다.
+```powershell
+& '<project-root>/.venv-fridge/Scripts/python.exe' ./pc_tools/run_demo.py --project-root '<project-root>'
+```
 
-## 전달 파일 — 집 PC 로컬
+Each run writes annotated images, `predictions.json` and a comparison with the stored ONNX output to a new `pc_tools/runs/demo_<time>_<id>/` folder (ignored by Git). Use `--source <folder>` for your own photos and `--model <project-root>/v3/deliverables/best.pt --device 0` for the GPU. `pc_tools/infer_images.py` runs on its own with any compatible interpreter. A missing detection does not prove the object is absent, and the output comparison checks conversion consistency, not accuracy or HEF success. Details: [PC_TOOLS.md](PC_TOOLS.md).
 
-- 모델·ONNX·YAML·클래스표: `C:/fridge_project/v3/deliverables/`
-- 모델/calib/고정비교입력24장 ZIP: `C:/fridge_project/v3/handoff_fridge15_hailo8l.zip`(약166MB)
-- calib1024JPEG: `C:/fridge_project/v2/calib/`
-- 소형 도구 ZIP: `C:/fridge_project/pc_tools_bundle.zip`(약23KB)
+Draft HEF compile commands for the conversion VM (not run yet):
 
-체크섬과정확한경로는 [RESULTS](RESULTS.md)와 [PC_TOOLS](PC_TOOLS.md)에기록했다. 다른PC에서쓰려면위전달물을별도로옮기고실제경로를지정해야한다.
+```bash
+hailomz parse yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l
+hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classes 15 --calib-path /work/fridge/calib
+```
 
-## 다음 작업 — 아직 미완료
+## Documents
 
-- [ ] 사용자 노트북VM: DFC3.33/Model Zoo2.17에서 **hailo8l / 15종** HEF컴파일·양자화전후비교
-- [ ] 파이: IMX708 실영상 인식·FPS/지연·조명/가림 검증
-- [ ] 입출고트래커·입고일/참고보관기간·알레르기/미확인 표시 통합
+| File | Contents |
+|---|---|
+| [RESULTS.md](RESULTS.md) | Final metrics, per-class table, COCO 5-class comparison, confusion pairs, checksums |
+| [EXPERIMENTS.md](EXPERIMENTS.md) | V3 low learning rate experiment and its pre-fixed selection rule |
+| [DATA_SOURCES.md](DATA_SOURCES.md) | Datasets, licenses, label mapping, V1 bug and correction, split audit |
+| [ENV.md](ENV.md) | Training environment |
+| [VM_CHECK.md](VM_CHECK.md) | Steps to compare HEF output with ONNX |
+| [PC_TOOLS.md](PC_TOOLS.md), [pc_tools/](pc_tools/README.md) | PC inference and verification tools |
+| [PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md) | Later food-list evaluation and improvement plan |
+| [research_notes.md](research_notes.md) | Background research on models, Hailo toolchain and datasets |
+| [STATE.md](STATE.md), [HANDOFF_home_pc.md](HANDOFF_home_pc.md), [Work_Logs/](Work_Logs/README.md) | Working state, handoff and day-by-day logs (Korean) |
 
-집PC에서VM/파이에접속하지않았다. HEF실제출력·SDK원시텐서어댑터도아직없다.
+Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of this model.
 
-## 이어서 읽기
+---
 
-[HANDOFF_home_pc.md](HANDOFF_home_pc.md) → [STATE.md](STATE.md) → [RESULTS.md](RESULTS.md). 조사근거는 [research_notes.md](research_notes.md), 요청·결정·검증이력은 [작업일지](Work_Logs/README.md)를본다. 과거HAILO8공개성능표를HAILO8L실측으로읽지않는다.
+## 한국어 요약
+
+냉장고 안 과채류 15종을 찾는 YOLOv8n 검출 모델이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비와 PC 검증 도구까지 마쳤다. **실제 HEF 컴파일과 파이 실행은 아직 하지 않았다.**
+
+대학 NPU 수업의 팀 과제다. 작성자는 식재료 인식(파이 B: 데이터, 학습, 평가, 변환 준비, PC 도구)을 맡았고, 팀원이 다른 파이에서 얼굴 인식과 사용자 정보를 맡았다(이 저장소에 없음). 명령 실행과 문서 작성의 대부분은 작성자 지시에 따라 AI 코딩 에이전트가 수행했고, 수행 주체는 작업일지에 기록했다.
+
+### 완료한 작업
+
+- 공개 데이터 출처, 라이선스, 다운로드, 감사 정리 ([DATA_SOURCES.md](DATA_SOURCES.md))
+- 15종 매핑 정정, train 7,208장 / val 1,410장 / test 1,273장과 별도 calib 1,024장 구성
+- Python 3.12 별도 환경 구성, RTX 5070 실제 연산과 학습 검증 ([ENV.md](ENV.md))
+- V3 추가 학습과 val 기준 채택 ([EXPERIMENTS.md](EXPERIMENTS.md))
+- 최종 test 평가, COCO 5종 전후 비교, ONNX export와 checker, 출력 정합성 확인 ([RESULTS.md](RESULTS.md))
+- 사진 추론, 표시 사진과 JSON 저장, 모델/출력/ZIP 검사 코드 ([pc_tools/README.md](pc_tools/README.md))
+- 실제 24장에서 CPU/GPU 출력 500개 대응, 오류/좌표/구조 검사 15개 통과, 한 줄 데모 확인
+- 모델, calib, 비교 입력을 담은 전달 ZIP과 체크섬 준비 ([VM_CHECK.md](VM_CHECK.md))
+
+### 결과와 한계
+
+고정 test 1,273장, 640 입력 기준 최종 mAP50은 **33.55%**, mAP50-95는 **19.72%**다. 기존 COCO 5종의 평균 AP50은 **17.38%(학습 전)에서 47.93%**가 됐다.
+
+- 마지막 추가 학습(V2→V3)의 개선 폭은 작고, 일부 클래스(사과, 가지, 파프리카, 레몬, 딸기의 AP50-95)는 오히려 낮아졌다.
+- 레몬, 가지, 파프리카는 여전히 약하다.
+- V1 결과에서 라벨 매핑 오류를 발견해 V1 수치는 철회했다. 원본 데이터와 이전 모델은 보존했다.
+- V1 test 표본을 본 뒤 매핑을 고쳤으므로 test는 완전 블라인드인 외부 평가가 아니다.
+- 공개 정지 이미지 평가이며, 실제 냉장고 시점, 손 가림, 조명, 포장은 검증하지 않았다.
+
+모든 지표의 조건과 한계는 [RESULTS.md](RESULTS.md)에 있다.
+
+### 실행 방법
+
+모델, 데이터, 가상환경, 대용량 ZIP은 Git에 없다. 로컬 프로젝트 폴더(`<project-root>`)에 위 영어 절의 구조로 둔다. 저장소 폴더의 PowerShell에서 다음을 실행한다.
+
+```powershell
+& '<project-root>/.venv-fridge/Scripts/python.exe' ./pc_tools/run_demo.py --project-root '<project-root>'
+```
+
+기존 모델과 가상환경을 쓰며 새로 설치하거나 내려받지 않는다. 사진 24장의 표시 결과와 JSON을 매번 새 폴더에 저장한다. 내 사진 실행법, GPU 옵션, JSON 규격은 [PC_TOOLS.md](PC_TOOLS.md)를 본다. 미검출은 물체가 없다는 보장이 아니고, 출력 일치 검사는 정답 정확도나 HEF 성공 판정이 아니다. 체크섬과 정확한 파일 목록은 [RESULTS.md](RESULTS.md)와 [PC_TOOLS.md](PC_TOOLS.md)에 있다.
+
+### 다음 작업 (미완료)
+
+- [ ] 노트북 VM: DFC 3.33 / Model Zoo 2.17에서 **hailo8l / 15종** HEF 컴파일, 양자화 전후 비교
+- [ ] 파이: IMX708 실영상 인식, FPS/지연, 조명/가림 검증
+- [ ] 입출고 트래커, 입고일과 참고 보관기간, 알레르기/미확인 표시 통합
+
+집 PC에서 VM과 파이에는 접속하지 않았다. HEF 실제 출력과 SDK 원시 텐서 어댑터도 아직 없다. 과거 Hailo-8 공개 성능표를 Hailo-8L 실측으로 읽지 않는다.
+
+### 이어서 읽기
+
+[HANDOFF_home_pc.md](HANDOFF_home_pc.md) → [STATE.md](STATE.md) → [RESULTS.md](RESULTS.md). 조사 근거는 [research_notes.md](research_notes.md), 요청, 결정, 검증 이력은 [작업일지](Work_Logs/README.md)를 본다.
