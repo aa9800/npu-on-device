@@ -8,7 +8,7 @@ Three-person university course project on on-device AI with NPUs (November 2026)
 
 ![System overview: face recognition and food recognition feed the server Pi, which finds the user, judges each item O/X, recommends recipes and drives the refrigerator screen](../docs/images/system-architecture.png)
 
-*System overview (team diagram). The three Pis share one Wi-Fi network; the server polls face and food inputs once per second and pushes updates to the screen over WebSocket on change, at least 0.2 s apart (see [Inter-Pi Communication](#inter-pi-communication)).*
+*System overview (team diagram). The three Pis share one Wi-Fi network. Note: although the diagram summarizes the screen refresh as 1 s, the server polls face and food inputs every 1 s and pushes screen updates over WebSocket on change, at least 0.2 s apart (see [Inter-Pi Communication](#inter-pi-communication)).*
 
 ---
 
@@ -72,7 +72,7 @@ After quantization the margin remains (`different max 0.225 < threshold 0.3 < sa
 
 ## 한국어 요약
 
-대학 NPU 온디바이스 AI 수업의 3인 팀 최종 과제다(2026년 11월). 라즈베리파이 5 세 대(각 Hailo-8L NPU)에서 얼굴 인식, 과채류 15종 집계, 가상 시연 사용자의 질환·복용 약·알레르기 예시 규칙에 따른 재료별 O/X 판정, O로 판정된 재료만 사용한 로컬 LLM 요리·레시피 추천까지 모두 기기 안에서 처리해 카메라 영상과 건강정보가 외부로 나가지 않는다.
+대학 NPU 온디바이스 AI 수업의 3인 팀 최종 과제다(2026년 11월). 라즈베리파이 5 세 대(각 Hailo-8L NPU)에서 얼굴 인식, 과채류 15종 집계, 가상 시연 사용자의 질환·복용 약·알레르기 예시 규칙에 따른 재료별 O/X 판정(교육용 시연이며 의료 조언이 아님), O로 판정된 재료만 사용한 로컬 LLM 요리·레시피 추천까지 모두 기기 안에서 처리해 카메라 영상과 건강정보가 외부로 나가지 않는다.
 
 - **얼굴 파이(팀원, 이 저장소에 없음):** 사전학습 SCRFD + ArcFace INT8 HEF. 등록자 2명(`user1`, `user2`)과 외부인(`other`) 각 10장씩 총 30장 시험에서 정확도 100%, 1장 17.9 ms. 성별이 다른 2명이라 쉬운 조건이며 옆얼굴·역광은 시험하지 않았다.
 - **음식 파이(작성자, 이 저장소):** V5 YOLOv8s 15종. Open Images 낱개 사진 13종(가지·양파 없음) mAP50 58.8%, HEF·ONNX 일치 98%(102개 중 100개; 저장된 기준 출력은 94개), NPU 18.7 ms(CPU 391 ms), 전체 30 FPS. 일치율·속도·FPS는 제출 요약 수치이고 측정 기록은 저장소에 없다. **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험).

@@ -18,7 +18,7 @@ Teammates built the face and server Pis; their code is not in this repository. S
 
 ![System overview: face recognition and food recognition feed the server Pi, which finds the user, judges each item O/X, recommends recipes and drives the refrigerator screen](docs/images/system-architecture.png)
 
-*System overview (team diagram; this repository contains only the food recognition part). Note: although the diagram summarizes the refresh as 1 s, the server polls face and food inputs every 1 s and pushes screen updates over WebSocket on change, at least 0.2 s apart (see [team/README.md](team/README.md#inter-pi-communication)).*
+*System overview (team diagram; this repository contains only the food recognition part). The O/X dietary judgement uses made-up demo users and example rules (course demo, not medical advice). Note: although the diagram summarizes the refresh as 1 s, the server polls face and food inputs every 1 s and pushes screen updates over WebSocket on change, at least 0.2 s apart (see [team/README.md](team/README.md#inter-pi-communication)).*
 
 ### Food Pi Pipeline
 
@@ -50,7 +50,7 @@ IMX708 top-down camera (30 FPS)
 |---|---|
 | Target hardware | Raspberry Pi 5, Hailo-8L NPU (`hailo8l`), IMX708 camera |
 | Detection models | **V5** `YOLOv8s` (deployed INT8 HEF, 15 classes); **V3** `YOLOv8n` (earlier baseline with PC tools) |
-| Training & export | Python 3.12, PyTorch 2.7.1+cu128, Ultralytics 8.3.161, Windows PC (RTX 5070); exported ONNX: opset 11, static 640×640, no NMS |
+| Training, evaluation & export | Windows PC (RTX 5070); Python 3.12 and PyTorch 2.7.1+cu128 (recorded for V3 in [ENV.md](ENV.md)); Ultralytics 8.3.161; exported ONNX: opset 11, static 640×640, no NMS |
 | PC verification (V3) | ONNX Runtime 1.22.1 (verified in the V3 `.venv-fridge` PC environment), `pc_tools/` inference & output comparison |
 | NPU compilation | Hailo DFC 3.33.0, Hailo Model Zoo 2.17.0 |
 | On-device runtime | `hailo-apps` (`HailoInfer`, ByteTrack), zone-crossing inventory logic, HTTP JSON (`food_result.json`) |
@@ -204,7 +204,7 @@ hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classe
 
 ## 한국어 요약
 
-냉장고 안 과채류 15종을 검출하는 온디바이스 AI 프로젝트다. Raspberry Pi 5와 Hailo-8L NPU(`hailo8l`)에서 동작하도록 설계했으며, 최신 배포 모델은 위에서 내려다보는 카메라와 손에 든 장면에 맞춰 재학습한 **V5(YOLOv8s)**다(이전 모델 **V3(YOLOv8n)**의 평가와 PC 도구도 함께 정리했다). **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험).
+냉장고 안 과채류 15종을 검출하는 온디바이스 AI 프로젝트다. Raspberry Pi 5와 Hailo-8L NPU(`hailo8l`)에서 동작하도록 설계했으며, 집 Windows PC(RTX 5070)에서 학습·평가·ONNX 준비를 하고 최신 배포 모델 **V5(YOLOv8s)**(위에서 내려다보는 카메라와 손에 든 장면에 맞춰 재학습)를 INT8 HEF로 컴파일해 파이에서 실행했다(이전 모델 **V3(YOLOv8n)**의 평가와 PC 도구도 함께 정리했다). **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험).
 
 ### 최종 시스템과 역할 (2026년 11월)
 
@@ -245,7 +245,7 @@ hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classe
 ### 완료한 작업과 진행 상황
 
 - [x] 공개 데이터 출처·라이선스·다운로드·감사 정리([DATA_SOURCES.md](DATA_SOURCES.md)), 15종 매핑 정정(train 7,208 / val 1,410 / test 1,273 / 별도 calib 1,024)
-- [x] Python 3.12 별도 환경·RTX 5070 검증([ENV.md](ENV.md)), V3 추가 학습 및 val 기준 채택([EXPERIMENTS.md](EXPERIMENTS.md)), test 평가·COCO 5종 비교·ONNX export/checker·출력 정합성 확인([RESULTS.md](RESULTS.md))
+- [x] Python 3.12 별도 환경·RTX 5070 실제 GPU 연산과 학습 검증([ENV.md](ENV.md)), V3 추가 학습 및 val 기준 채택([EXPERIMENTS.md](EXPERIMENTS.md)), test 평가·COCO 5종 비교·ONNX export/checker·출력 정합성 확인([RESULTS.md](RESULTS.md))
 - [x] PC 추론·비교 및 모델/출력/ZIP 검사 도구(실제 24장 CPU/GPU 출력 500개 대응, 오류/좌표/구조 검사 15개 통과, 한 줄 데모, [pc_tools/README.md](pc_tools/README.md))와 모델·calib·비교 입력 전달 ZIP·체크섬([VM_CHECK.md](VM_CHECK.md))
 - [x] V5: 위 시점·손에 든 장면 재학습(26,685장), 실제 낱개 사진 평가, ONNX export, 초기 파이 이벤트 규칙, 컴파일 인계([v5/RESULTS_V5.md](v5/RESULTS_V5.md))
 - [x] 최종 시스템: DFC 3.33 / Model Zoo 2.17에서 V5 `yolov8s / hailo8l / 15종` HEF 컴파일([final/hef_compile/HEF_RESULT.md](final/hef_compile/HEF_RESULT.md)), HEF·ONNX 비교 98%(제출 요약 수치, 기록 없음), IMX708 실시간 인식(NPU 18.7 ms, 전체 30 FPS), ByteTrack·구역 판정·서버 파이 연동([final/README.md](final/README.md); 초기 `v5/pi_integration/fridge_events.py` 규칙 대체)

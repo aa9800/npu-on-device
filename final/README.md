@@ -16,7 +16,7 @@ On-device food-recognition code and HEF compile record from the finished course 
 
 | Measurement | Value |
 |---|---:|
-| HEF vs ONNX on 24 fixed V5 images (same class, IoU ≥ 0.5), `tools/compare_hef.py` | 100 of 102 detections (98%) |
+| HEF vs ONNX on 24 fixed V5 images (same class, IoU ≥ 0.5; submission summary) | 100 of 102 detections (98%) |
 | Detection time per frame on the same Raspberry Pi 5 | CPU 391 ms, NPU 18.7 ms (21x) |
 | Whole pipeline including camera | 30 FPS |
 | Open Images test, single objects, 13 classes (GPU FP32, before compile) | mAP50 58.77% ([eval_test_v5s.json](metadata/eval_test_v5s.json), [v5/RESULTS_V5.md](../v5/RESULTS_V5.md)) |
@@ -36,7 +36,7 @@ IMX708 (30 FPS) -> YOLOv8s HEF on Hailo-8L (score >= 0.25)
 ```
 
 - **Zones:** Frame fractions — outer `[0.08, 0.10, 0.92, 0.40]`, inner `[0.08, 0.60, 0.92, 0.92]`. The neutral band (`0.40–0.60`) makes no decision so hand jitter does not flip in/out. Edits to `zone.json` take effect within a second.
-- **Event rules:** A crossing requires a track with at least 3 observations and at least 2 votes for its most common class. A track unseen for more than 8 frames (9 frames) is closed; if it has no event yet, visited a zone, and moved toward the other zone's centre, an event is inferred (`inferred: true`). The same class and direction within 0.8 s counts once, even across different tracks.
+- **Event rules:** A crossing requires a track with at least 3 observations and at least 2 votes for its most common class. A track unseen for more than 8 frames (9 frames) is closed; if it has no event yet, meets those same observation/vote minimums, visited a zone, and moved toward the other zone's centre, an event is inferred (`inferred: true`). The same class and direction within 0.8 s counts once, even across different tracks.
 - **Output (`food_result.json`):** Keys are `ts`, `frame_id` (plus `frame` with the same value for compatibility), `user_id`, `presence` (class name → 1 or 0), `detections` (`cls`, `conf`, `track_id`, `bbox`), `inventory` (count per class), `items` (`item_id`, `cls`, `added_ts`), and `recent_events` (last 5 events). With `--shelf-life`, detections and items include extra freshness keys. Rewritten about once per second while frames are processed.
 - **Video demo without a camera:** Start with `run_food.sh -i video.avi`, then run `bash put_food.sh in eggplant` or `bash put_food.sh out apple`. Requests are processed while frames run; inspect `out/food_result.json` (the last line of `put_food.sh` reads a log file that `run_food.sh` does not create).
 
@@ -67,10 +67,10 @@ On the Pi, with the files in `~/fridge/` and the HEF model in `~/fridge/models/`
 
 Requires the `hailo-apps` virtual environment at `~/hailo-apps/venv_hailo_apps` (`fridge_app.py` imports `HailoInfer`, `BYTETracker`, and input/display helpers).
 
-The logic tests run anywhere with Python 3:
+The logic tests run anywhere with Python 3 (from the repository root):
 
 ```bash
-cd food_pi/pi && python3 test_logic.py && python3 test_zone.py
+cd final/food_pi/pi && python3 test_logic.py && python3 test_zone.py
 ```
 
 ---
@@ -79,7 +79,7 @@ cd food_pi/pi && python3 test_logic.py && python3 test_zone.py
 
 The files in `food_pi/` are kept as they ran in the demo (except line endings). Issues found in a post-publication review are documented here rather than patched so the code remains a faithful record:
 
-- A crossing on the second observation is not counted immediately (track too young); it is emitted later as `inferred` once the track is lost.
+- A crossing on the second observation is not counted immediately (track too young); when the track is lost, it is emitted as `inferred` only if it also meets the minimum observations (3), class votes (2), and movement direction/distance checks (tracks seen only twice are dropped).
 - `zone.json` handling: a `null` coordinate raises an error, and after a failed reload the tracks are cleared on every retry.
 - Passing `--out-json` as a bare file name, or `--events-log` inside a missing directory, fails on start or on the first event.
 - `run_food.sh` detects `-i` and `--input` only as separate tokens, not `--input=...`.
