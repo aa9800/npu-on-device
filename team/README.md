@@ -40,7 +40,7 @@ After quantization the gap remains (different max 0.225 < threshold 0.3 < same m
 | Detection time per frame, same Raspberry Pi 5 | CPU 391 ms, NPU 18.7 ms (21x) |
 | Whole pipeline including camera | 30 FPS |
 
-Not evaluated with real food in a real refrigerator (tested with photos on a phone screen). Details: [../README.md](../README.md), [../final/README.md](../final/README.md).
+The agreement, latency and FPS were measured on the Pi and are quoted from the submission summary; their logs are not in this repository. Not evaluated with real food in a real refrigerator (tested with photos on a phone screen). Details: [../README.md](../README.md), [../final/README.md](../final/README.md).
 
 ### Server Pi (teammate)
 

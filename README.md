@@ -18,7 +18,9 @@ Food Pi pipeline: IMX708 camera looking down at the refrigerator opening (30 FPS
 | Detection time per frame, same Raspberry Pi 5 | CPU 391 ms, Hailo-8L NPU 18.7 ms (21x) |
 | Whole pipeline including camera | 30 FPS |
 
-HEF: Hailo DFC 3.33.0 and Model Zoo 2.17.0, `hailomz compile yolov8s --hw-arch hailo8l --classes 15`, INT8 with 64 calibration images used by the compiler, NMS inside the HEF (score 0.20, IoU 0.70), 23.2 MB. Code, compile script and record: [final/](final/README.md). The model files are not in Git.
+The HEF/ONNX agreement, latency and FPS were measured on the Pi during the project and are quoted from the project's submission summary; their logs are not in this repository. The stored V5 reference output (`v5/hef_reference/expected_onnx.json`, conf 0.25) has 94 detections, so the 102 come from a comparison run whose threshold was not recorded.
+
+HEF: Hailo DFC 3.33.0 and Model Zoo 2.17.0, `hailomz compile yolov8s --ckpt best.onnx --hw-arch hailo8l --calib-path <calib> --classes 15`, INT8 with 64 calibration images used by the compiler, NMS inside the HEF (score 0.20, IoU 0.70), 23.2 MB. Code, compile script and record: [final/](final/README.md). The model files are not in Git.
 
 Limits: tested by showing photos on a phone screen to the camera, not with real food in a real refrigerator; carrot, strawberry and potato stay weak (Open Images test AP50 25 to 36%); the inventory is shared because the food Pi does not know who put an item in.
 
@@ -42,7 +44,7 @@ The What, Data and Results paragraphs describe V3 (YOLOv8n), the first complete 
 | Mean AP50 of the 5 COCO classes, original COCO `yolov8n.pt` | 5-class comparison, GPU, only those 5 classes' labels and predictions | 17.38% |
 | Mean AP50 of the 5 COCO classes, V3 | 5-class comparison, GPU, same conditions | 47.93% |
 
-The 5-class rows come from a separate comparison and cannot be compared directly with the 15-class rows. Later models (V4 and V5) are summarised in the next section; V5 YOLOv8s is the model handed over for HEF compilation.
+The 5-class rows come from a separate comparison and cannot be compared directly with the 15-class rows. Later models (V4 and V5) are summarised in the next section; V5 YOLOv8s is the model that was compiled and deployed.
 
 Limits that matter when reading these numbers:
 
@@ -76,7 +78,7 @@ Limits that matter when reading these numbers:
 
 **Next.** Photograph real produce in a real refrigerator from the mounted camera and add it to training and evaluation, starting with the weak classes (carrot, strawberry, potato) and the two classes with no real single-object test (eggplant, onion).
 
-**Team and role.** This was a university NPU course team project. The author owned the food recognition part (the "Pi B" side: data, training, evaluation, export and the PC tools). A teammate owned face recognition and user information on a second Pi, which is not in this repository. Most commands and documents were produced with AI coding agents under the author's direction; [Work_Logs/](Work_Logs/README.md) records who did what.
+**Team and role.** This was a university NPU course team project. The author owned the food recognition part (the "Pi B" side: data, training, evaluation, export and the PC tools). In the final three-Pi system the author also compiled the HEF and wrote the food Pi app; teammates owned the face Pi and the server Pi, which are not in this repository ([team/](team/README.md)). Most commands and documents were produced with AI coding agents under the author's direction; [Work_Logs/](Work_Logs/README.md) records who did what.
 
 ## How to run the PC tools (V3 model)
 
@@ -136,14 +138,15 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 
 ## 한국어 요약
 
-냉장고 안 과채류 15종을 찾는 검출 모델이다. 최신 모델은 위에서 내려다보는 카메라와 손에 든 물건에 맞춰 다시 학습한 **V5(YOLOv8s)**이고, 아래 "결과와 한계"는 이전 모델 V3(YOLOv8n) 기준이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비를 했고, V5를 INT8 HEF로 컴파일해 파이에서 실행했다. 같은 파이에서 검출 1장이 CPU 391 ms, NPU 18.7 ms(21배)이고, 카메라를 포함한 전체 처리는 30 FPS다. HEF와 ONNX의 검출은 고정 입력 24장에서 102개 중 100개(98%)가 일치했다. **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험). 최종 파이 코드와 컴파일 기록은 [final/](final/README.md)에 있다.
+냉장고 안 과채류 15종을 찾는 검출 모델이다. 최신 모델은 위에서 내려다보는 카메라와 손에 든 물건에 맞춰 다시 학습한 **V5(YOLOv8s)**이고, 아래 "결과와 한계"는 이전 모델 V3(YOLOv8n) 기준이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비를 했고, V5를 INT8 HEF로 컴파일해 파이에서 실행했다. 같은 파이에서 검출 1장이 CPU 391 ms, NPU 18.7 ms(21배)이고, 카메라를 포함한 전체 처리는 30 FPS다. HEF와 ONNX의 검출은 고정 입력 24장에서 102개 중 100개(98%)가 일치했다. **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험). 일치율·속도·FPS는 프로젝트 중 파이에서 잰 값을 제출 요약에서 옮긴 것이고, 측정 기록은 저장소에 없다. 최종 파이 코드와 컴파일 기록은 [final/](final/README.md)에 있다.
 
 최종 과제는 라즈베리파이 3대로 만든 냉장고 어시스턴트다. 얼굴 파이가 사용자를 알아보고, 음식 파이(이 저장소)가 넣고 뺀 과채류를 세며, 서버 파이가 사용자의 식이 제한에 따라 재료를 판정하고 로컬 LLM으로 요리를 추천한다. 얼굴 파이와 서버 파이는 팀원이 만들었고 이 저장소에 없다. 팀 전체 시스템 설명은 [team/](team/README.md)에 있다.
 
-대학 NPU 수업의 팀 과제다. 작성자는 식재료 인식(파이 B: 데이터, 학습, 평가, 변환 준비, PC 도구)을 맡았고, 팀원이 다른 파이에서 얼굴 인식과 사용자 정보를 맡았다(이 저장소에 없음). 명령 실행과 문서 작성의 대부분은 작성자 지시에 따라 AI 코딩 에이전트가 수행했고, 수행 주체는 작업일지에 기록했다.
+대학 NPU 수업의 팀 과제다. 작성자는 식재료 인식(파이 B: 데이터, 학습, 평가, 변환 준비, PC 도구)을 맡았고, 최종 3대 파이 시스템에서는 HEF 컴파일과 음식 파이 앱도 맡았다. 얼굴 파이와 서버 파이는 팀원이 맡았고 이 저장소에 없다([team/](team/README.md)). 명령 실행과 문서 작성의 대부분은 작성자 지시에 따라 AI 코딩 에이전트가 수행했고, 수행 주체는 작업일지에 기록했다.
 
 ### 완료한 작업
 
+- 최종 시스템: V5 HEF 컴파일, 파이 카메라 실시간 인식(ByteTrack, 구역 판정), 서버 파이 연동 ([final/](final/README.md))
 - 공개 데이터 출처, 라이선스, 다운로드, 감사 정리 ([DATA_SOURCES.md](DATA_SOURCES.md))
 - 15종 매핑 정정, train 7,208장 / val 1,410장 / test 1,273장과 별도 calib 1,024장 구성
 - Python 3.12 별도 환경 구성, RTX 5070 실제 연산과 학습 검증 ([ENV.md](ENV.md))
@@ -162,7 +165,7 @@ V3 기준으로 고정 test 1,273장, 640 입력에서 mAP50은 **33.55%**, mAP5
 - 레몬, 가지, 파프리카는 여전히 약하다.
 - V1 결과에서 라벨 매핑 오류를 발견해 V1 수치는 철회했고 최종 보고에서 제외했다. 작업일지에는 철회 표시와 함께 이력으로 남아 있다. 원본 데이터와 이전 모델은 보존했다.
 - 분할 간 그룹/해시 교집합이 0임은 확인했지만, COCO 사전학습 이미지와의 겹침은 확인하지 않았다.
-- 위 test 수치는 V3 모델 기준이다. 최신 V5 YOLOv8s는 같은 test 1,273장에서 mAP50 39.86%, 학습에 쓰지 않은 Open Images test 낱개 사진 1,017장에서 58.77%(V4 YOLOv8s 31.85%), 그중 큰 물체만 고른 451장에서 68.87%다. Open Images에는 가지와 양파가 없어 이 두 수치는 13종 기준이다. V5는 Open Images train을 학습했고 V4는 하지 않았으므로 이 차이에는 같은 출처를 학습한 이점이 포함된다. 생성한 위 시점 장면 세트(87.31%)는 학습 장면과 같은 생성기로 만들고 자동 라벨을 붙여 모델 비교용으로만 쓴다. V5 데이터로 학습한 예비 YOLOv8n은 Open Images 낱개 test에서 55.54%이고, Roboflow 데이터를 더한 V6는 채택하지 않았다. 자세한 내용은 [v5/RESULTS_V5.md](v5/RESULTS_V5.md)에 있고, HEF 컴파일 대상은 V5다.
+- 위 test 수치는 V3 모델 기준이다. 최신 V5 YOLOv8s는 같은 test 1,273장에서 mAP50 39.86%, 학습에 쓰지 않은 Open Images test 낱개 사진 1,017장에서 58.77%(V4 YOLOv8s 31.85%), 그중 큰 물체만 고른 451장에서 68.87%다. Open Images에는 가지와 양파가 없어 이 두 수치는 13종 기준이다. V5는 Open Images train을 학습했고 V4는 하지 않았으므로 이 차이에는 같은 출처를 학습한 이점이 포함된다. 생성한 위 시점 장면 세트(87.31%)는 학습 장면과 같은 생성기로 만들고 자동 라벨을 붙여 모델 비교용으로만 쓴다. V5 데이터로 학습한 예비 YOLOv8n은 Open Images 낱개 test에서 55.54%이고, Roboflow 데이터를 더한 V6는 채택하지 않았다. 자세한 내용은 [v5/RESULTS_V5.md](v5/RESULTS_V5.md)에 있고, HEF로 컴파일해 파이에 올린 모델이 V5다.
 - V1 test 표본을 본 뒤 매핑을 고쳤으므로 test는 완전 블라인드인 외부 평가가 아니다.
 - 공개 정지 이미지 평가이며, 실제 냉장고 시점, 손 가림, 조명, 포장은 검증하지 않았다.
 
@@ -180,10 +183,10 @@ V3 지표의 조건과 한계는 [RESULTS.md](RESULTS.md), V5 지표는 [v5/RESU
 
 ### 진행 상황
 
-- [x] DFC 3.33 / Model Zoo 2.17에서 V5 **yolov8s / hailo8l / 15종** HEF 컴파일, HEF·ONNX 검출 비교 98% ([final/hef_compile/HEF_RESULT.md](final/hef_compile/HEF_RESULT.md))
+- [x] DFC 3.33 / Model Zoo 2.17에서 V5 **yolov8s / hailo8l / 15종** HEF 컴파일([final/hef_compile/HEF_RESULT.md](final/hef_compile/HEF_RESULT.md)), HEF·ONNX 검출 비교 98%(제출 요약 수치, 비교 기록은 저장소에 없음)
 - [x] 파이: IMX708 카메라 실시간 인식, NPU 18.7 ms, 전체 30 FPS
 - [ ] 실제 냉장고와 실물 촬영으로 평가, 조명/가림 검증
-- [x] ByteTrack과 구역 판정으로 넣음/뺌 집계, 넣은 시각 기록, 서버 파이와 연동 ([final/food_pi/](final/README.md)). 초기 `v5/pi_integration/fridge_events.py` 규칙은 최종 앱으로 대체됐다.
+- [x] ByteTrack과 구역 판정으로 넣음/뺌 집계, 넣은 시각 기록, 서버 파이와 연동 ([final/](final/README.md)). 초기 `v5/pi_integration/fridge_events.py` 규칙은 최종 앱으로 대체됐다.
 - [ ] 사용자별 재고(지금은 누가 넣었는지 모름)
 
 과거 Hailo-8 공개 성능표를 Hailo-8L 실측으로 읽지 않는다.

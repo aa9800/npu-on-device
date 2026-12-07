@@ -17,7 +17,7 @@ The code that ran on the food Pi in the finished course project, plus the HEF co
 | Whole pipeline including camera | 30 FPS |
 | Open Images test, single objects, 13 classes (GPU FP32, before compile) | mAP50 58.77% ([metadata/](metadata/eval_test_v5s.json), [../v5/RESULTS_V5.md](../v5/RESULTS_V5.md)) |
 
-[hef_compile/HEF_RESULT.md](hef_compile/HEF_RESULT.md) was written right after the compile, before the Pi measurements above, so it still lists them as unverified.
+The HEF/ONNX agreement, latency and FPS were measured on the Pi during the project and are quoted from the project's submission summary; their logs are not in this repository. The stored V5 reference output (`v5/hef_reference/expected_onnx.json`, conf 0.25) has 94 detections, so the 102 come from a comparison run whose threshold was not recorded. [hef_compile/HEF_RESULT.md](hef_compile/HEF_RESULT.md) was written right after the compile, before these Pi measurements, so it still lists them as unverified.
 
 ## Pipeline (`food_pi/pi/run_food.sh`)
 
@@ -30,9 +30,9 @@ IMX708 (30 FPS) -> YOLOv8s HEF on Hailo-8L (score >= 0.25)
 ```
 
 - Zones are frame fractions: outer `[0.08, 0.10, 0.92, 0.40]`, inner `[0.08, 0.60, 0.92, 0.92]`. The band between 0.40 and 0.60 makes no decision, so hand jitter does not flip in and out. Edits to `zone.json` apply within a second.
-- An event needs a track of at least 3 frames. If a track is lost for 8 frames, its direction of motion decides the event (marked `inferred`). The same class and direction within 0.8 s counts once.
-- `food_result.json` fields: `ts`, `frame_id`, `presence` (15 flags), `detections` (class, confidence, track_id, box), `inventory` (count per class), `items` (item_id, class, time added), `recent_events` (last 5 in/out events).
-- Demo without a camera: `put_food.sh in eggplant`, `put_food.sh out apple`.
+- An event needs a track of at least 3 observations and at least 2 votes for its most common class when it crosses from one zone to the other. A track unseen for more than 8 frames (9 frames) is closed; if it has no event yet, visited a zone and moved toward the other zone's centre, an event is inferred (`inferred: true`). The same class and direction within 0.8 s counts once, even across different tracks.
+- `food_result.json` keys: `ts`, `frame_id` (and `frame`, the same value kept for compatibility), `user_id`, `presence` (class name → 1 or 0), `detections` (`cls`, `conf`, `track_id`, `bbox`), `inventory` (count per class), `items` (`item_id`, `cls`, `added_ts`), `recent_events` (last 5 events). With `--shelf-life`, detections and items get extra freshness keys. The file is rewritten about once per second while frames are processed.
+- Demo without a camera: start the app on a video file (`run_food.sh -i video.avi`), then `bash put_food.sh in eggplant` or `bash put_food.sh out apple`. Requests are read while frames are processed; check the result in `out/food_result.json` (the script's last line reads a log file that `run_food.sh` does not create).
 
 ## Folders
 
@@ -61,9 +61,21 @@ It needs the `hailo-apps` virtual environment at `~/hailo-apps/venv_hailo_apps`;
 cd food_pi/pi && python3 test_logic.py && python3 test_zone.py
 ```
 
+## Known issues (code kept as it ran)
+
+The files in `food_pi/` are kept exactly as they ran in the demo, except for line endings. A code review after publication found these issues; they are listed here rather than fixed so the code stays a record of the demo.
+
+- A crossing on the second observation is not counted at that moment (the track is too young); the event comes later as `inferred`, after the track is lost.
+- `zone.json` errors: a `null` coordinate raises an error, and after a failed reload the tracks are cleared on every retry.
+- `--out-json` given as a bare file name, or an `--events-log` in a missing folder, fails on start or on the first event.
+- `run_food.sh` detects `-i` and `--input` only as separate words, not `--input=...`.
+- `tools/compare_hef.py` matches greedily, so the match count can depend on detection order; its usage line shows an older path.
+- `hef_compile/compile_cpu.sh` is a one-off record with the paths of that run hard-coded; it is not a reusable script.
+- The logic tests do not cover the 8/9-frame boundary, re-counting after the 0.8 s window, class voting, or the app's JSON output.
+
 ## Limits
 
-- Tested by showing photos on a phone screen to the camera, not with real food in a real refrigerator. Eggplant and onion have no real single-object photos in training or test.
+- Tested by showing photos on a phone screen to the camera, not with real food in a real refrigerator. Open Images has no eggplant or onion, so these two classes got no Open Images single-object photos in training and have no Open Images test result.
 - Carrot, strawberry and potato are weak (Open Images test AP50 25 to 36%).
 - The inventory is shared: the food Pi does not know who put an item in.
 - The expiry hints in `shelf_life.json` and the demo profile are examples for the course demo, not food-safety or medical advice.
