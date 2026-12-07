@@ -1,0 +1,22 @@
+{
+ "detection_threshold": 0.5,
+ "max_boxes": 300,
+ "labels": [
+  "unlabeled",
+  "apple",
+  "banana",
+  "orange",
+  "broccoli",
+  "carrot",
+  "tomato",
+  "cucumber",
+  "eggplant",
+  "bell_pepper",
+  "lemon",
+  "strawberry",
+  "mushroom",
+  "potato",
+  "onion",
+  "cabbage"
+ ]
+}

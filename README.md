@@ -1,10 +1,26 @@
 # NPU On-Device: Refrigerator Produce Recognition
 
-An object detector for 15 kinds of fruit and vegetables, trained to run on a Hailo-8L NPU attached to a Raspberry Pi 5 inside a refrigerator. The latest model is **V5 (YOLOv8s)**, retrained for a top-down camera and items held in a hand; the earlier V3 (YOLOv8n) is documented below with its PC tools. Training, evaluation, ONNX export and PC-side verification tools are done. **HEF compilation and the run on the Pi have not been done yet.**
+An object detector for 15 kinds of fruit and vegetables, trained to run on a Hailo-8L NPU attached to a Raspberry Pi 5 inside a refrigerator. The latest model is **V5 (YOLOv8s)**, retrained for a top-down camera and items held in a hand; the earlier V3 (YOLOv8n) is documented below with its PC tools. The V5 model was compiled to an INT8 HEF and runs on the Pi at 18.7 ms per frame on the NPU (391 ms on the Pi's CPU), with tracking and in/out counting, as one part of a three-Pi team project. **It has not been evaluated in a real refrigerator.**
 
 ![Per-class AP50 bar chart of the V3 YOLOv8n model](docs/images/per-class-ap50.png)
 
 Per-class AP50 of the earlier V3 model (YOLOv8n) on the fixed 1,273-image test set. Chart drawn with matplotlib from the per-class table in [RESULTS.md](RESULTS.md); no other data.
+
+## Final system (November 2026)
+
+The finished course project is a refrigerator assistant built on three Raspberry Pi 5 boards, each with a Hailo-8L NPU: a face Pi recognises who is standing at the refrigerator, a food Pi (this repository) counts produce going in and out, and a server Pi checks each item against the user's dietary restrictions and suggests recipes with a local LLM. Teammates built the face and server Pis; their code is not in this repository.
+
+Food Pi pipeline: IMX708 camera looking down at the refrigerator opening (30 FPS) → V5 YOLOv8s HEF on the Hailo-8L → ByteTrack → zone crossing (outer zone to inner zone = in, inner to outer = out, with an empty band in between to absorb hand jitter) → inventory with the time each item went in → `food_result.json`, published over HTTP once per second for the server Pi.
+
+| Measurement (food Pi) | Value |
+|---|---:|
+| HEF vs ONNX detections on the 24 fixed V5 images (same class, IoU ≥ 0.5) | 100 of 102 (98%) |
+| Detection time per frame, same Raspberry Pi 5 | CPU 391 ms, Hailo-8L NPU 18.7 ms (21x) |
+| Whole pipeline including camera | 30 FPS |
+
+HEF: Hailo DFC 3.33.0 and Model Zoo 2.17.0, `hailomz compile yolov8s --hw-arch hailo8l --classes 15`, INT8 with 64 calibration images used by the compiler, NMS inside the HEF (score 0.20, IoU 0.70), 23.2 MB. Code, compile script and record: [final/](final/README.md). The model files are not in Git.
+
+Limits: tested by showing photos on a phone screen to the camera, not with real food in a real refrigerator; carrot, strawberry and potato stay weak (Open Images test AP50 25 to 36%); the inventory is shared because the food Pi does not know who put an item in.
 
 ## Summary for reviewers
 
@@ -55,9 +71,10 @@ Limits that matter when reading these numbers:
 
 - Done: data audit and label correction, training (V1 to V3), test evaluation, before/after comparison for the COCO classes, ONNX export and checks, PC inference and output-comparison tools ([pc_tools/](pc_tools/README.md)), a handoff package for compilation.
 - Done for V5: retraining for the top-down hand-held use case, evaluation on real single-object photos, ONNX export, an in/out event rule for the Pi side ([v5/pi_integration/fridge_events.py](v5/pi_integration/fridge_events.py)), an ONNX output decoder for PC checks (not for HEF output), and a compile handoff.
-- Not done: HEF compile for `hailo8l`, quantization accuracy, any run on the Raspberry Pi (FPS, latency), running the in/out event rule on the Pi with real refrigerator video, and the expiry and allergy display.
+- Done in the final system: HEF compile for `hailo8l`, HEF vs ONNX comparison, the camera pipeline on the Pi with ByteTrack and zone counting, and integration with the teammates' Pis ([final/](final/README.md)). The final Pi app replaced the earlier `fridge_events.py` rule.
+- Not done: evaluation with real food in a real refrigerator, and per-user inventory.
 
-**Next.** Compile the V5 ONNX model (`yolov8s`) to a HEF with Hailo DFC 3.33 and Model Zoo 2.17 for `hailo8l` with 15 classes, then compare HEF and ONNX outputs on the V5 fixed 24 images ([v5/COMPILE.md](v5/COMPILE.md); [VM_CHECK.md](VM_CHECK.md) is the V3 version). After that, measure FPS and latency on the Pi with the IMX708 camera and add real refrigerator photos to the evaluation ([PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md)).
+**Next.** Photograph real produce in a real refrigerator from the mounted camera and add it to training and evaluation, starting with the weak classes (carrot, strawberry, potato) and the two classes with no real single-object test (eggplant, onion).
 
 **Team and role.** This was a university NPU course team project. The author owned the food recognition part (the "Pi B" side: data, training, evaluation, export and the PC tools). A teammate owned face recognition and user information on a second Pi, which is not in this repository. Most commands and documents were produced with AI coding agents under the author's direction; [Work_Logs/](Work_Logs/README.md) records who did what.
 
@@ -106,7 +123,8 @@ hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classe
 | [VM_CHECK.md](VM_CHECK.md) | Steps to compare HEF output with ONNX |
 | [PC_TOOLS.md](PC_TOOLS.md), [pc_tools/](pc_tools/README.md) | PC inference and verification tools |
 | [PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md) | Later food-list evaluation and improvement plan |
-| [v5/](v5/RESULTS_V5.md) | V5 YOLOv8s results, compile steps, Pi integration code and handoff |
+| [final/](final/README.md) | Final food Pi app, logic tests, HEF compile script and record, V5 evaluation JSON |
+| [v5/](v5/RESULTS_V5.md) | V5 YOLOv8s results, compile steps and the pre-compile handoff |
 | [v4/](v4/RESULTS_V4.md), [v6/](v6/leak_check.json) | V4 synthetic-data experiment, V6 overlap check |
 | [research_notes.md](research_notes.md) | Background research on models, Hailo toolchain and datasets |
 | [STATE.md](STATE.md), [HANDOFF_home_pc.md](HANDOFF_home_pc.md), [Work_Logs/](Work_Logs/README.md) | Working state, handoff and day-by-day logs (Korean) |
@@ -117,7 +135,9 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 
 ## 한국어 요약
 
-냉장고 안 과채류 15종을 찾는 검출 모델이다. 최신 모델은 위에서 내려다보는 카메라와 손에 든 물건에 맞춰 다시 학습한 **V5(YOLOv8s)**이고, 아래 "결과와 한계"는 이전 모델 V3(YOLOv8n) 기준이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비와 PC 검증 도구까지 마쳤다. **실제 HEF 컴파일과 파이 실행은 아직 하지 않았다.**
+냉장고 안 과채류 15종을 찾는 검출 모델이다. 최신 모델은 위에서 내려다보는 카메라와 손에 든 물건에 맞춰 다시 학습한 **V5(YOLOv8s)**이고, 아래 "결과와 한계"는 이전 모델 V3(YOLOv8n) 기준이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비를 했고, V5를 INT8 HEF로 컴파일해 파이에서 실행했다. 같은 파이에서 검출 1장이 CPU 391 ms, NPU 18.7 ms(21배)이고, 카메라를 포함한 전체 처리는 30 FPS다. HEF와 ONNX의 검출은 고정 입력 24장에서 102개 중 100개(98%)가 일치했다. **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험). 최종 파이 코드와 컴파일 기록은 [final/](final/README.md)에 있다.
+
+최종 과제는 라즈베리파이 3대로 만든 냉장고 어시스턴트다. 얼굴 파이가 사용자를 알아보고, 음식 파이(이 저장소)가 넣고 뺀 과채류를 세며, 서버 파이가 사용자의 식이 제한에 따라 재료를 판정하고 로컬 LLM으로 요리를 추천한다. 얼굴 파이와 서버 파이는 팀원이 만들었고 이 저장소에 없다.
 
 대학 NPU 수업의 팀 과제다. 작성자는 식재료 인식(파이 B: 데이터, 학습, 평가, 변환 준비, PC 도구)을 맡았고, 팀원이 다른 파이에서 얼굴 인식과 사용자 정보를 맡았다(이 저장소에 없음). 명령 실행과 문서 작성의 대부분은 작성자 지시에 따라 AI 코딩 에이전트가 수행했고, 수행 주체는 작업일지에 기록했다.
 
@@ -145,7 +165,7 @@ V3 기준으로 고정 test 1,273장, 640 입력에서 mAP50은 **33.55%**, mAP5
 - V1 test 표본을 본 뒤 매핑을 고쳤으므로 test는 완전 블라인드인 외부 평가가 아니다.
 - 공개 정지 이미지 평가이며, 실제 냉장고 시점, 손 가림, 조명, 포장은 검증하지 않았다.
 
-모든 지표의 조건과 한계는 [RESULTS.md](RESULTS.md)에 있다.
+V3 지표의 조건과 한계는 [RESULTS.md](RESULTS.md), V5 지표는 [v5/RESULTS_V5.md](v5/RESULTS_V5.md)에 있다.
 
 ### 실행 방법 (V3 모델 PC 도구)
 
@@ -157,13 +177,15 @@ V3 기준으로 고정 test 1,273장, 640 입력에서 mAP50은 **33.55%**, mAP5
 
 기존 모델과 가상환경을 쓰며 새로 설치하거나 내려받지 않는다. 사진 24장의 표시 결과와 JSON을 매번 새 폴더에 저장한다. 기본 데모에는 `v3/deliverables/hef_reference/expected_onnx.json`이 필요하며, 저장된 ONNX 출력과의 비교는 기본 고정 입력 폴더를 쓸 때만 만든다. `infer_images.py`를 따로 쓸 때는 `ultralytics==8.3.161`이 필요하다. 내 사진 실행법, GPU 옵션, JSON 규격은 [PC_TOOLS.md](PC_TOOLS.md)를 본다. 미검출은 물체가 없다는 보장이 아니고, 출력 일치 검사는 정답 정확도나 HEF 성공 판정이 아니다. 체크섬과 정확한 파일 목록은 [RESULTS.md](RESULTS.md)와 [PC_TOOLS.md](PC_TOOLS.md)에 있다.
 
-### 다음 작업 (미완료)
+### 진행 상황
 
-- [ ] 노트북 VM: DFC 3.33 / Model Zoo 2.17에서 V5 **yolov8s / hailo8l / 15종** HEF 컴파일, 양자화 전후 비교 ([v5/COMPILE.md](v5/COMPILE.md))
-- [ ] 파이: IMX708 실영상 인식, FPS/지연, 조명/가림 검증
-- [ ] 넣음/뺌 이벤트 규칙(코드는 `v5/pi_integration/`에 있음)의 파이 통합과 실영상 조정, 입고일과 참고 보관기간, 알레르기/미확인 표시 통합
+- [x] DFC 3.33 / Model Zoo 2.17에서 V5 **yolov8s / hailo8l / 15종** HEF 컴파일, HEF·ONNX 검출 비교 98% ([final/hef_compile/HEF_RESULT.md](final/hef_compile/HEF_RESULT.md))
+- [x] 파이: IMX708 카메라 실시간 인식, NPU 18.7 ms, 전체 30 FPS
+- [ ] 실제 냉장고와 실물 촬영으로 평가, 조명/가림 검증
+- [x] ByteTrack과 구역 판정으로 넣음/뺌 집계, 넣은 시각 기록, 서버 파이와 연동 ([final/food_pi/](final/README.md)). 초기 `v5/pi_integration/fridge_events.py` 규칙은 최종 앱으로 대체됐다.
+- [ ] 사용자별 재고(지금은 누가 넣었는지 모름)
 
-집 PC에서 VM과 파이에는 접속하지 않았다. HEF 실제 출력과 SDK 원시 텐서 어댑터도 아직 없다. 과거 Hailo-8 공개 성능표를 Hailo-8L 실측으로 읽지 않는다.
+과거 Hailo-8 공개 성능표를 Hailo-8L 실측으로 읽지 않는다.
 
 ### 이어서 읽기
 

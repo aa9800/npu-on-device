@@ -1,0 +1,25 @@
+{
+  "_note": "시연용 시작 재고(더미). 넣은 시각 = 앱 시작 시각 - days_ago일. 이름은 15종 영문 id.",
+  "items": [
+    {"cls": "apple", "days_ago": 5},
+    {"cls": "apple", "days_ago": 3},
+    {"cls": "apple", "days_ago": 1},
+    {"cls": "banana", "days_ago": 2},
+    {"cls": "banana", "days_ago": 2},
+    {"cls": "orange", "days_ago": 4},
+    {"cls": "orange", "days_ago": 1},
+    {"cls": "broccoli", "days_ago": 1},
+    {"cls": "carrot", "days_ago": 6},
+    {"cls": "carrot", "days_ago": 6},
+    {"cls": "tomato", "days_ago": 3},
+    {"cls": "tomato", "days_ago": 2},
+    {"cls": "tomato", "days_ago": 0.5},
+    {"cls": "cucumber", "days_ago": 2},
+    {"cls": "bell_pepper", "days_ago": 1},
+    {"cls": "lemon", "days_ago": 7},
+    {"cls": "strawberry", "days_ago": 0.5},
+    {"cls": "mushroom", "days_ago": 1},
+    {"cls": "onion", "days_ago": 10},
+    {"cls": "cabbage", "days_ago": 4}
+  ]
+}

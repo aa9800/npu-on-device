@@ -1,0 +1,15 @@
+apple
+banana
+orange
+broccoli
+carrot
+tomato
+cucumber
+eggplant
+bell_pepper
+lemon
+strawberry
+mushroom
+potato
+onion
+cabbage

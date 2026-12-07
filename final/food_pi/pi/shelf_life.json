@@ -1,0 +1,21 @@
+{
+  "_note": "시연용으로 임의 설정한 보관 일수. 넣은 시각부터 지난 시간으로 O/세모/X를 계산하는 기능을 보여 주기 위한 값이며 실제 식품 상태는 판단하지 않음. 실제 사용 시 공인 자료(식약처, USDA FoodKeeper 등) 값으로 교체. banana/potato/onion/tomato는 일반적으로 냉장 비권장 품목. 교육용 시연이며 의료 조언이 아님.",
+  "warn_ratio": 0.3,
+  "days": {
+    "apple": 30,
+    "banana": 5,
+    "orange": 21,
+    "broccoli": 5,
+    "carrot": 21,
+    "tomato": 7,
+    "cucumber": 7,
+    "eggplant": 7,
+    "bell_pepper": 10,
+    "lemon": 21,
+    "strawberry": 5,
+    "mushroom": 5,
+    "potato": 30,
+    "onion": 30,
+    "cabbage": 14
+  }
+}

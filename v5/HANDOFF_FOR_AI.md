@@ -1,5 +1,7 @@
 # 다른 AI(노트북)에게 넘기는 인계서 — V5 YOLOv8s, Hailo-8L 컴파일 단계
 
+> **2026-12 추가:** 이 문서는 HEF 컴파일 전에 쓴 인계서다. 실제 컴파일 기록과 최종 파이 코드는 [../final/](../final/README.md)에 있다.
+
 작성: 2026-11-14 KST, 집 Windows PC의 Claude Code. 읽는 대상: 노트북에서 이어서 작업할 AI(Claude, Codex 등)와 사람.
 이 문서 하나만 읽고 내일 작업을 시작할 수 있도록 썼다. 숫자와 경로는 실제 실행 기록에서 옮겼다. 확인하지 못한 것은 "확인 못함"이라고 적었다.
 
@@ -130,7 +132,7 @@ hailortcli run yolov8s.hef
 
 - 입력: IMX708 프레임 → 640 letterbox(비율 유지, 빈칸 114) → RGB uint8 → HEF.
 - 좌표 되돌리기: `x = (x640 - left) / r`, `y = (y640 - top) / r`.
-- 출력: Hailo NMS 포함으로 컴파일(권장)하면 클래스별 `[ymin,xmin,ymax,xmax,score]`(0~1)를 ×640 해서 xyxy로 바꾼다. NMS 없이 원시 헤드로 컴파일하면 DFL·좌표 디코더가 따로 필요하다. `pi_integration/postprocess_raw.py`의 `decode()`는 ONNX 출력 `[1,19,8400]`을 PC에서 확인하는 용도이며 HEF 출력에는 쓰지 않는다.
+- 출력: Hailo NMS 포함으로 컴파일(권장)하면 클래스별 `[ymin,xmin,ymax,xmax,score]`가 나온다. 좌표 네 값(0~1)만 ×640 해서 xyxy로 바꾸고 `score`는 그대로 둔다. NMS 없이 원시 헤드로 컴파일하면 DFL·좌표 디코더가 따로 필요하다. `pi_integration/postprocess_raw.py`의 `decode()`는 ONNX 출력 `[1,19,8400]`을 PC에서 확인하는 용도이며 HEF 출력에는 쓰지 않는다.
 - 이벤트: `pi_integration/fridge_events.py` 의 `InsertionDetector`.
   - 기본값 conf_th 0.40, min_hits 3, lost_frames 4(연속 미검출이면 트랙 종료), min_travel 0.15(트랙 처음~끝 화면 이동 비율), cooldown 2초.
   - 2026-11-14 Codex 검수로 고친 판(트랙 전체 이동 사용, 끊긴 관측 미연결). **전달 ZIP 안의 `fridge_events.py` 는 고치기 전 판이다. 이 저장소의 판을 쓴다.**
