@@ -8,7 +8,7 @@ Three-person university course project on on-device AI with NPUs (November 2026)
 
 ![System overview: face recognition and food recognition feed the server Pi, which finds the user, judges each item O/X, recommends recipes and drives the refrigerator screen](../docs/images/system-architecture.png)
 
-*System overview (team diagram). The three Pis share one Wi-Fi network; the server polls face and food inputs once per second and pushes updates to the screen over WebSocket.*
+*System overview (team diagram). The three Pis share one Wi-Fi network; the server polls face and food inputs once per second and pushes updates to the screen over WebSocket on change, at least 0.2 s apart (see [Inter-Pi Communication](#inter-pi-communication)).*
 
 ---
 
@@ -28,7 +28,7 @@ The Face Pi sends only a label such as `user1`; health information stays in the 
 
 ### Face Pi (Teammate — Not in This Repo)
 
-Uses pretrained models with no custom training: cosine similarity against each registered user's mean embedding with a threshold of `0.3` (faces below `0.3` are labelled `other` rather than forced to a known user). Each user is registered from 10 photos augmented with 3 rotations and 3 brightness levels (90 embeddings averaged).
+Uses pretrained models with no custom training: cosine similarity against each registered user's mean embedding with a threshold of `0.3` (a face whose best similarity is below `0.3` is labelled `other` rather than forced to a known user). Each user is registered from 10 photos augmented with 3 rotations and 3 brightness levels (90 embeddings averaged).
 
 | Measurement (30 test images: 10 each for `user1`, `user2`, `other`) | PC ONNX (FP32, CPU) | Pi HEF (INT8, NPU) |
 |---|---:|---:|
@@ -53,7 +53,7 @@ After quantization the margin remains (`different max 0.225 < threshold 0.3 < sa
 ### Server Pi (Teammate — Not in This Repo)
 
 - **Rule-based O/X judgement (immediate):** Checks allergy, condition, medicine, and personal restriction in order for each of the 15 classes; any match marks the item `X`. Example rules: diabetes excludes ≥ 10 g sugar / 100 g; chronic kidney disease excludes ≥ 300 mg potassium / 100 g; warfarin excludes high vitamin K items. Rule values are approximate and their sources still need verification.
-- **Local LLM recipes:** Uses `EXAONE 3.5 2.4B` via Ollama (chosen over `gemma3:1b`, `qwen2.5:1.5b`, and `qwen2.5:3b` for dish-name quality). Prompts list safe items, restricted seasonings, and cooking guidance; suggestions using forbidden or missing items are dropped, and recipes mentioning an `X` item are rejected.
+- **Local LLM recipes:** Uses `EXAONE 3.5 2.4B` via Ollama (chosen over `gemma3:1b`, `qwen2.5:1.5b`, and `qwen2.5:3b` for dish-name quality). Prompts list safe items, seasonings removed per condition, and cooking guidance; suggestions using forbidden or missing items are dropped, and recipes mentioning an `X` item are rejected.
 - **Latency:** Measured on a laptop — 10 to 17 s for suggestions, 15 to 21 s for recipes (may be slower on the Pi). Repeated inputs reuse a cache.
 - **Demo disclaimer:** Demo users and health conditions were made up for the demonstration. This is a course demo, not medical advice.
 
@@ -72,9 +72,9 @@ After quantization the margin remains (`different max 0.225 < threshold 0.3 < sa
 
 ## 한국어 요약
 
-대학 NPU 온디바이스 AI 수업의 3인 팀 최종 과제다(2026년 11월). 라즈베리파이 5 세 대(각 Hailo-8L NPU)에서 얼굴 인식, 과채류 15종 집계, 가상 시연 사용자의 질환·복용 약·알레르기 예시 규칙에 따른 재료별 O/X 판정, 로컬 LLM 요리·레시피 추천까지 모두 기기 안에서 처리해 카메라 영상과 건강정보가 외부로 나가지 않는다.
+대학 NPU 온디바이스 AI 수업의 3인 팀 최종 과제다(2026년 11월). 라즈베리파이 5 세 대(각 Hailo-8L NPU)에서 얼굴 인식, 과채류 15종 집계, 가상 시연 사용자의 질환·복용 약·알레르기 예시 규칙에 따른 재료별 O/X 판정, O로 판정된 재료만 사용한 로컬 LLM 요리·레시피 추천까지 모두 기기 안에서 처리해 카메라 영상과 건강정보가 외부로 나가지 않는다.
 
-- **얼굴 파이(팀원, 이 저장소에 없음):** 사전학습 SCRFD + ArcFace INT8 HEF. 등록자 2명과 외부인 30장 시험에서 정확도 100%, 1장 17.9 ms. 성별이 다른 2명이라 쉬운 조건이며 옆얼굴·역광은 시험하지 않았다.
+- **얼굴 파이(팀원, 이 저장소에 없음):** 사전학습 SCRFD + ArcFace INT8 HEF. 등록자 2명(`user1`, `user2`)과 외부인(`other`) 각 10장씩 총 30장 시험에서 정확도 100%, 1장 17.9 ms. 성별이 다른 2명이라 쉬운 조건이며 옆얼굴·역광은 시험하지 않았다.
 - **음식 파이(작성자, 이 저장소):** V5 YOLOv8s 15종. Open Images 낱개 사진 13종(가지·양파 없음) mAP50 58.8%, HEF·ONNX 일치 98%(102개 중 100개; 저장된 기준 출력은 94개), NPU 18.7 ms(CPU 391 ms), 전체 30 FPS. 일치율·속도·FPS는 제출 요약 수치이고 측정 기록은 저장소에 없다. **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험).
 - **서버 파이(팀원, 이 저장소에 없음):** FastAPI + MariaDB, 규칙 기반 O/X 판정, Ollama EXAONE 3.5 2.4B로 요리·레시피 추천.
 

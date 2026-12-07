@@ -18,7 +18,7 @@ Teammates built the face and server Pis; their code is not in this repository. S
 
 ![System overview: face recognition and food recognition feed the server Pi, which finds the user, judges each item O/X, recommends recipes and drives the refrigerator screen](docs/images/system-architecture.png)
 
-*System overview (team diagram). This repository contains only the food recognition part.*
+*System overview (team diagram; this repository contains only the food recognition part). Note: although the diagram summarizes the refresh as 1 s, the server polls face and food inputs every 1 s and pushes screen updates over WebSocket on change, at least 0.2 s apart (see [team/README.md](team/README.md#inter-pi-communication)).*
 
 ### Food Pi Pipeline
 
@@ -50,7 +50,8 @@ IMX708 top-down camera (30 FPS)
 |---|---|
 | Target hardware | Raspberry Pi 5, Hailo-8L NPU (`hailo8l`), IMX708 camera |
 | Detection models | **V5** `YOLOv8s` (deployed INT8 HEF, 15 classes); **V3** `YOLOv8n` (earlier baseline with PC tools) |
-| Training & export | Python 3.12, PyTorch 2.7.1+cu128, Ultralytics 8.3.161, ONNX Runtime 1.22.1 (opset 11, static 640×640), Windows PC (RTX 5070) |
+| Training & export | Python 3.12, PyTorch 2.7.1+cu128, Ultralytics 8.3.161, Windows PC (RTX 5070); exported ONNX: opset 11, static 640×640, no NMS |
+| PC verification (V3) | ONNX Runtime 1.22.1 (verified in the V3 `.venv-fridge` PC environment), `pc_tools/` inference & output comparison |
 | NPU compilation | Hailo DFC 3.33.0, Hailo Model Zoo 2.17.0 |
 | On-device runtime | `hailo-apps` (`HailoInfer`, ByteTrack), zone-crossing inventory logic, HTTP JSON (`food_result.json`) |
 
@@ -61,7 +62,7 @@ IMX708 top-down camera (30 FPS)
 Two distinct model generations are documented in this repository:
 
 - **V5 (YOLOv8s):** Retrained for top-down, hand-held items; compiled to INT8 HEF and deployed on the Food Pi.
-- **V3 (YOLOv8n):** First complete baseline trained on public market/dish datasets, paired with the PC verification tools.
+- **V3 (YOLOv8n):** First complete baseline trained on public datasets (LVIS fruit/vegetable subset and Bangladesh vegetable dataset), paired with the PC verification tools.
 
 ### Latest Model: V5 (YOLOv8s — Compiled & Deployed)
 
@@ -87,7 +88,7 @@ Notes on V5 results:
 
 - **Scope:** 15 produce classes (`apple`, `banana`, `orange`, `broccoli`, `carrot`, `tomato`, `cucumber`, `eggplant`, `bell pepper`, `lemon`, `strawberry`, `mushroom`, `potato`, `onion`, `cabbage`). Fine-tuned all 15 classes together from COCO-pretrained `yolov8n.pt` (the 5 existing COCO classes were fine-tuned, not frozen; retention/gain was checked only via the 5-class comparison below).
 - **Why on-device:** Recognition must react when food goes in or out without cloud dependency, requiring a compact model (YOLOv8n for V3, YOLOv8s for V5; static 640×640 input, opset 11 ONNX) that compiles to a Hailo HEF.
-- **Data:** Public datasets only (photographing a real refrigerator was not possible) — a LVIS-based fruit/vegetable subset and the Bangladesh vegetable dataset ([DATA_SOURCES.md](DATA_SOURCES.md)). Splits: train 7,208 / val 1,410 / test 1,273, plus a separate 1,024-image quantization calibration set. Images were grouped by source video and exact/near-duplicate hashes with verified zero overlap across splits (this does not guarantee all similar backgrounds were separated, and overlap with COCO pretraining images was not checked).
+- **Data:** Public datasets only (photographing a real refrigerator was not possible) — a LVIS-based fruit/vegetable subset and the Bangladesh vegetable dataset ([DATA_SOURCES.md](DATA_SOURCES.md)). Splits: train 7,208 / val 1,410 / test 1,273, plus a separate 1,024-image quantization calibration set. Images were grouped by source video and exact/near-duplicate hashes with verified zero overlap across splits (this does not guarantee that every similar place or background was separated, and overlap with COCO pretraining images was not checked).
 
 Fixed test set of 1,273 images (640×640, FP32, batch 1, conf 0.001, NMS IoU 0.7, max_det 300):
 
@@ -96,7 +97,7 @@ Fixed test set of 1,273 images (640×640, FP32, batch 1, conf 0.001, NMS IoU 0.7
 | mAP50, 15 classes | 15-class evaluation, CPU | 33.55% |
 | mAP50-95, 15 classes | 15-class evaluation, CPU | 19.72% |
 | ONNX minus PyTorch mAP50 | 15-class evaluation, CPU | -0.000023 pp |
-| Mean AP50 of the 5 COCO classes, original `yolov8n.pt` | 5-class comparison, GPU (only those 5 classes) | 17.38% |
+| Mean AP50 of the 5 COCO classes, original `yolov8n.pt` | 5-class comparison, GPU (only those 5 classes' labels and predictions) | 17.38% |
 | Mean AP50 of the 5 COCO classes, V3 | 5-class comparison, GPU (same conditions) | 47.93% |
 
 The 5-class rows come from a separate comparison and cannot be compared directly with the 15-class rows.
@@ -109,7 +110,7 @@ Notes on V3 results:
 - The V2 → V3 gain is small, and AP50-95 dropped for apple, eggplant, bell pepper, lemon, and strawberry.
 - Lemon, eggplant, and bell pepper stay weak (AP50-95: 6.37%, 6.75%, 7.58%). Bell pepper boxes are tiny (median 0.389% of image area).
 - The test set is not a fully blind external benchmark: a label-mapping bug was found while inspecting V1 test predictions and fixed.
-- V1 numbers were withdrawn due to that bug (`Green Banana` was unmapped and the author's `Lemon` labels had been wrongly excluded). They are excluded here and from [RESULTS.md](RESULTS.md), and kept only as withdrawn history in [Work_Logs/2026-11-08.md](Work_Logs/2026-11-08.md) alongside the V1 model and logs.
+- V1 numbers were withdrawn due to that bug (`Green Banana` was unmapped and the author's `Lemon` labels had been wrongly excluded). They are excluded here and from [RESULTS.md](RESULTS.md); they remain in [Work_Logs/2026-11-08.md](Work_Logs/2026-11-08.md) marked as withdrawn history, and the V1 model, logs, evaluation JSON, and original report are preserved separately.
 
 ---
 
@@ -238,14 +239,14 @@ hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classe
 - 분할 간 그룹/해시 교집합이 0임은 확인했지만, COCO 사전학습 이미지와의 겹침은 확인하지 않았다. 상세 내용은 [RESULTS.md](RESULTS.md)에 있다.
 
 **공통 한계:**
-- 공개 정지 이미지 평가 및 휴대폰 화면 사진 시험 기준이며, 실제 냉장고 시점·손 가림·조명·포장은 검증하지 않았다.
+- 공개 정지 이미지(V5는 모델 비교용 생성 장면 세트 포함) 평가와 휴대폰 화면 사진 시험 기준이며, 실제 냉장고 시점·손 가림·조명·포장은 검증하지 않았다.
 - 당근, 딸기, 감자는 V5에서도 약하고(Open Images test AP50 25~36%), 누가 넣었는지 모르므로 재고는 공용이다.
 
 ### 완료한 작업과 진행 상황
 
-- [x] 공개 데이터 출처·라이선스·감사 정리([DATA_SOURCES.md](DATA_SOURCES.md)), 15종 매핑 정정(train 7,208 / val 1,410 / test 1,273 / calib 1,024)
-- [x] Python 3.12 별도 환경·RTX 5070 검증([ENV.md](ENV.md)), V3 추가 학습·평가·COCO 5종 비교·ONNX 검증([EXPERIMENTS.md](EXPERIMENTS.md), [RESULTS.md](RESULTS.md))
-- [x] PC 추론·비교 도구 및 검증(실제 24장 CPU/GPU 출력 500개 대응, 오류/좌표/구조 검사 15개 통과, 한 줄 데모, [pc_tools/README.md](pc_tools/README.md)) 및 전달 ZIP·체크섬([VM_CHECK.md](VM_CHECK.md))
+- [x] 공개 데이터 출처·라이선스·다운로드·감사 정리([DATA_SOURCES.md](DATA_SOURCES.md)), 15종 매핑 정정(train 7,208 / val 1,410 / test 1,273 / 별도 calib 1,024)
+- [x] Python 3.12 별도 환경·RTX 5070 검증([ENV.md](ENV.md)), V3 추가 학습 및 val 기준 채택([EXPERIMENTS.md](EXPERIMENTS.md)), test 평가·COCO 5종 비교·ONNX export/checker·출력 정합성 확인([RESULTS.md](RESULTS.md))
+- [x] PC 추론·비교 및 모델/출력/ZIP 검사 도구(실제 24장 CPU/GPU 출력 500개 대응, 오류/좌표/구조 검사 15개 통과, 한 줄 데모, [pc_tools/README.md](pc_tools/README.md))와 모델·calib·비교 입력 전달 ZIP·체크섬([VM_CHECK.md](VM_CHECK.md))
 - [x] V5: 위 시점·손에 든 장면 재학습(26,685장), 실제 낱개 사진 평가, ONNX export, 초기 파이 이벤트 규칙, 컴파일 인계([v5/RESULTS_V5.md](v5/RESULTS_V5.md))
 - [x] 최종 시스템: DFC 3.33 / Model Zoo 2.17에서 V5 `yolov8s / hailo8l / 15종` HEF 컴파일([final/hef_compile/HEF_RESULT.md](final/hef_compile/HEF_RESULT.md)), HEF·ONNX 비교 98%(제출 요약 수치, 기록 없음), IMX708 실시간 인식(NPU 18.7 ms, 전체 30 FPS), ByteTrack·구역 판정·서버 파이 연동([final/README.md](final/README.md); 초기 `v5/pi_integration/fridge_events.py` 규칙 대체)
 - [ ] 실제 냉장고와 실물 촬영으로 평가, 조명·가림 검증
