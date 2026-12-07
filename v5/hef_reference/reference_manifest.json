@@ -1,11 +1,11 @@
 {
- "purpose": "HEF Ãâ·Â ºñ±³¿ë °íÁ¤ ÀÔ·Â. Á¤´ä(GT) ¾Æ´Ô. 12Àå À§ ½ÃÁ¡ »ı¼º Àå¸é(hh_test) + 12Àå Open Images test ³¹°³",
- "preprocess": "OpenCV BGR ÀĞ±â ¡æ Ultralytics LetterBox 640 (auto False, center True, ºóÄ­ 114) ¡æ PNG. ONNX ÀÔ·ÂÀº RGB, NCHW, float32, /255",
+ "purpose": "HEF ì¶œë ¥ ë¹„êµìš© ê³ ì • ì…ë ¥. ì •ë‹µ(GT) ì•„ë‹˜. 12ì¥ ìœ„ ì‹œì  ìƒì„± ì¥ë©´(hh_test) + 12ì¥ Open Images test ë‚±ê°œ",
+ "preprocess": "OpenCV BGR ì½ê¸° â†’ Ultralytics LetterBox 640 (auto False, center True, ë¹ˆì¹¸ 114) â†’ PNG. ONNX ì…ë ¥ì€ RGB, NCHW, float32, /255",
  "postprocess": {
   "conf": 0.25,
   "nms_iou": 0.7,
   "max_det": 300,
-  "coords": "640 PNG À§ xyxy ÇÈ¼¿"
+  "coords": "640 PNG ìœ„ xyxy í”½ì…€"
  },
  "images": [
   {

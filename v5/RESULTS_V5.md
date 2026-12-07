@@ -45,7 +45,7 @@ V4-s의 test 예측을 정답과 겹쳐 보니(`v4/diag/`), 기존 평가 사진
 - 위 시점 세트는 학습 데이터와 같은 생성기로 만든 이미지이고 라벨도 자동이다. 실제 카메라 성능이 아니라 모델 간 비교용이다.
 - 모델 선택은 val로 했고 test는 선택 뒤 한 번 평가했다. 후보가 V5-s 하나뿐이라 test로 고른 것은 없다.
 
-클래스별 AP50 (V4-s → V5-s): 
+클래스별 AP50 (V4-s → V5-s):
 - Open Images test: apple 54→71, banana 65→74, orange 35→56, broccoli 42→64, carrot 16→25, tomato 55→68, cucumber 36→61, bell_pepper 22→70, lemon 47→75, strawberry 29→34, mushroom 1→73, potato 6→36, cabbage 4→55
 - 위 시점: apple 68→97, banana 64→66, orange 79→94, broccoli 55→88, carrot 38→72, tomato 78→82, cucumber 80→100, eggplant 45→100, bell_pepper 73→92, lemon 98→97, strawberry 67→86, mushroom 36→78, potato 48→69, onion 79→89, cabbage 79→100
 

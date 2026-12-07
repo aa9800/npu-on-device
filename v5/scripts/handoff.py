@@ -90,7 +90,7 @@ def calib():
         dst = d / f"{i:04d}_{src}{Path(p).suffix.lower()}"
         shutil.copy2(p, dst)
         man.append({"file": dst.name, "source": p, "kind": src})
-    (H / "calib_manifest.json").write_text(json.dumps(man, indent=1))
+    (H / "calib_manifest.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
     return {"images": len(man), "hh_top": 400, "openimages_train": 400, "v2_calib": 224}
 
 
@@ -118,7 +118,7 @@ def reference():
             recs.append({"image": mm["image"], "xyxy": r.boxes.xyxy.tolist(), "confidence": r.boxes.conf.tolist(),
                          "class_id": r.boxes.cls.to(torch.int64).tolist()})
         exp[kind] = recs
-        (d / f"expected_{kind}.json").write_text(json.dumps(recs, indent=1))
+        (d / f"expected_{kind}.json").write_text(json.dumps(recs, indent=1), encoding="utf-8")
     same = sum(len(a["class_id"]) == len(b["class_id"]) and sorted(a["class_id"]) == sorted(b["class_id"])
                for a, b in zip(exp["pt"], exp["onnx"]))
     (d / "reference_manifest.json").write_text(json.dumps({
@@ -126,7 +126,7 @@ def reference():
         "preprocess": "OpenCV BGR 읽기 → Ultralytics LetterBox 640 (auto False, center True, 빈칸 114) → PNG. "
                       "ONNX 입력은 RGB, NCHW, float32, /255",
         "postprocess": {"conf": 0.25, "nms_iou": 0.7, "max_det": 300, "coords": "640 PNG 위 xyxy 픽셀"},
-        "images": meta}, indent=1, ensure_ascii=False))
+        "images": meta}, indent=1, ensure_ascii=False), encoding="utf-8")
     return {"images": len(meta), "pt_dets": sum(len(r["class_id"]) for r in exp["pt"]),
             "onnx_dets": sum(len(r["class_id"]) for r in exp["onnx"]), "images_same_classes": same}
 
@@ -139,7 +139,7 @@ def main():
     info["reference"] = reference(); print("reference", info["reference"], flush=True)
     info["latency"] = latency(); print("latency", info["latency"], flush=True)
     info["threshold"] = threshold(); print("threshold", info["threshold"], flush=True)
-    (H / "handoff_info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False))
+    (H / "handoff_info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
     print("HANDOFF_DONE", flush=True)
 
 

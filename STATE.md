@@ -44,7 +44,7 @@
 - ONNX checker 통과: opset11/static FP32/NMS미포함, images[1,3,640,640] → output0[1,19,8400]. 동일test의 ONNX−PT 차이는 mAP50 **−0.000023%p**, mAP50-95 **−0.000006%p**다.
 - 추가 학습·검증1298.07초, torch최대할당3140058624bytes/예약5031067648bytes. 정확한 설정/로그/JSON은 `C:/fridge_project/v3/`에 보존했다. `LOW_LR_PIPELINE_COMPLETE`/exit0을 확인했다. 실행 중인 추가 학습은 없다.
 
-## 최신 전달 위치
+## V3 전달 위치 (2026-11-09 기준, 최신 V5는 맨 위 절)
 
 | 산출물 | 로컬 경로 |
 |---|---|

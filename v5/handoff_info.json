@@ -44,7 +44,7 @@
   "latency": {
     "device": "PC CPU (Ryzen 7 7800X3D), onnxruntime CPUExecutionProvider, batch1 640",
     "median_ms": 59.93,
-    "note": "Hailo-8L/ÆÄÀÌ ¼º´ÉÀÌ ¾Æ´Ô"
+    "note": "Hailo-8L/íŒŒì´ ì„±ëŠ¥ì´ ì•„ë‹˜"
   },
   "threshold": {
     "oi_val": {

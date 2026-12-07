@@ -12,7 +12,7 @@
 1. 사용자가 Google 드라이브에 올린 **`fridge15_v5_yolov8s_hailo8l.zip`** 을 노트북 VM으로 옮긴다.
    - 크기 197,125,974 bytes, SHA256 `bff42862aa675fc4884e0d62ed56c95c70dbc783c4bea52506946ca5b84ec7a3`
    - 풀면 `fridge15_v5/` 폴더. 그 안 `SHA256SUMS.txt` 로 `sha256sum -c SHA256SUMS.txt`.
-2. `fridge15_v5/COMPILE.md` 순서대로 ONNX → HEF 컴파일 (모델 이름 **yolov8s**, 대상 **hailo8l**, 15클래스).
+2. 이 저장소의 `v5/COMPILE.md` 순서대로(ZIP 안의 판은 검수 전 판) ONNX → HEF 컴파일 (모델 이름 **yolov8s**, 대상 **hailo8l**, 15클래스).
 3. 컴파일한 HEF로 `hef_reference/images/` 24장을 추론해 `expected_onnx.json` 과 비교 (양자화 손실 확인).
 4. `hailortcli run` 으로 칩 처리량 측정, 파이 실제 파이프라인 FPS 측정.
 5. s가 막히거나 느리면 **예비 YOLOv8n ZIP**(`fridge15_v5n_yolov8n_hailo8l.zip`)으로 같은 절차를 반복한다 (6절).
@@ -108,7 +108,7 @@ hailomz compile yolov8s --ckpt model/best.onnx --hw-arch hailo8l --calib-path ca
 - parse가 말단 노드 때문에 실패하면 위 6개 이름을 `--end-node-names` 로 준다. 모델 이름과 `--yaml` 은 동시에 쓰지 않는다(Model Zoo 2.17 CLI에서 상호 배타).
 - Model Zoo 기본 설정에 `/255` 정규화가 들어 있다. 런타임에서 다시 나누지 않는다.
 - `--classes 15` 가 NMS 설정에 반영됐는지 로그로 확인한다.
-- 오래 걸리면 calib 앞 256장만 담은 폴더로 먼저 시험한다.
+- 오래 걸리면 calib를 줄여 먼저 시험한다. 앞 256장은 모두 생성 장면이라 쓰지 않고, 4장마다 1장씩 고른다(이 저장소의 `v5/COMPILE.md` 방법).
 
 ### 출력 비교 (양자화 확인)
 
@@ -130,7 +130,7 @@ hailortcli run yolov8s.hef
 
 - 입력: IMX708 프레임 → 640 letterbox(비율 유지, 빈칸 114) → RGB uint8 → HEF.
 - 좌표 되돌리기: `x = (x640 - left) / r`, `y = (y640 - top) / r`.
-- NMS 없는 원시 출력이면 `pi_integration/postprocess_raw.py` 의 `decode(out, conf, iou)` (PC에서 Ultralytics와 24장 모두 같은 결과 확인).
+- 출력: Hailo NMS 포함으로 컴파일(권장)하면 클래스별 `[ymin,xmin,ymax,xmax,score]`(0~1)를 ×640 해서 xyxy로 바꾼다. NMS 없이 원시 헤드로 컴파일하면 DFL·좌표 디코더가 따로 필요하다. `pi_integration/postprocess_raw.py`의 `decode()`는 ONNX 출력 `[1,19,8400]`을 PC에서 확인하는 용도이며 HEF 출력에는 쓰지 않는다.
 - 이벤트: `pi_integration/fridge_events.py` 의 `InsertionDetector`.
   - 기본값 conf_th 0.40, min_hits 3, lost_frames 4(연속 미검출이면 트랙 종료), min_travel 0.15(트랙 처음~끝 화면 이동 비율), cooldown 2초.
   - 2026-11-14 Codex 검수로 고친 판(트랙 전체 이동 사용, 끊긴 관측 미연결). **전달 ZIP 안의 `fridge_events.py` 는 고치기 전 판이다. 이 저장소의 판을 쓴다.**
