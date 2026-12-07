@@ -182,4 +182,11 @@ evs, t = run(zc, 93, "cup", [150, 330])
 evs += lose(zc, t)
 check("두 번만 본 추적은 버림", evs == [])
 
+# 20. 어린 왕복이 취소된 뒤 바깥 구역에 머물거나 움직여도 추정 out 을 만들지 않음
+for tid, ys in [(94, [150, 330] + [150] * 7), (95, [190, 330, 130]), (96, [150, 330, 150, 140])]:
+    zc = ZoneCounter(OUTER, INNER)
+    evs, t = run(zc, tid, "cup", ys)
+    evs += lose(zc, t)
+    check(f"취소된 왕복 뒤 추정 없음 {ys}", evs == [])
+
 print("ALL PASS")

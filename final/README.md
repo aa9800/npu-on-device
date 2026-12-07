@@ -80,7 +80,7 @@ cd final/food_pi/pi && python3 test_logic.py && python3 test_zone.py && python3 
 
 The code as it ran in the demo is preserved in commit `614b25f`. Issues found in a post-publication review were fixed afterwards; **the fixes were checked only with the logic tests on a PC and have not been re-verified on the Raspberry Pi, Hailo-8L, or camera.**
 
-- **Young crossings:** A crossing seen before the track has 3 observations and 2 class votes is held as pending and counted as soon as the track meets both minimums. A track that crosses back while still young cancels it; a track that never meets the minimums is still dropped as noise. The 0.8 s duplicate rule still applies.
+- **Young crossings:** A crossing seen before the track has 3 observations and 2 class votes is held as pending and counted as soon as the track meets both minimums. A track that crosses back while still young cancels it, and the cancelled round trip no longer leads to an inferred event when the track is lost; a track that never meets the minimums is still dropped as noise. The 0.8 s duplicate rule still applies.
 - **`zone.json`:** Coordinates are validated (four numbers in 0–1, `x1 < x2`, `y1 < y2`). An invalid or missing file keeps the previous (or default) zones with a warning, a failed file is not re-read until its mtime changes, and tracks are cleared only when the zones actually change.
 - **Output paths:** `--out-json` as a bare file name and `--events-log` in a missing directory now work (the parent directory is created only when the path has one).
 - **`run_food.sh`:** `--input=...` is recognised along with `-i` and `--input`.

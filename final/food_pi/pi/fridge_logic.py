@@ -226,7 +226,13 @@ class ZoneCounter:
                     etype = "in" if (old == "outer" and z == "inner") else "out"
                     # 너무 어린 추적의 통과는 기억해 두었다가 조건을 채우면 낸다.
                     # 어린 채로 되돌아오면(반대 방향 통과) 둘 다 취소한다.
-                    tr["pending"] = None if tr["pending"] else etype
+                    if tr["pending"]:
+                        # 취소된 왕복은 상대 구역을 다녀온 기록으로 남기지 않는다
+                        # (남기면 추적 종료 때 추정 규칙이 반대 방향 이벤트를 만든다).
+                        tr["pending"] = None
+                        tr["visited"] = {z}
+                    else:
+                        tr["pending"] = etype
             if tr["pending"] and self._mature(tr):
                 etype, tr["pending"] = tr["pending"], None
                 self._emit(tr, tid, etype, ts, False, events)
