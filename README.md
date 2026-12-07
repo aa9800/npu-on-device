@@ -8,7 +8,7 @@ Per-class AP50 of the earlier V3 model (YOLOv8n) on the fixed 1,273-image test s
 
 ## Final system (November 2026)
 
-The finished course project is a refrigerator assistant built on three Raspberry Pi 5 boards, each with a Hailo-8L NPU: a face Pi recognises who is standing at the refrigerator, a food Pi (this repository) counts produce going in and out, and a server Pi checks each item against the user's dietary restrictions and suggests recipes with a local LLM. Teammates built the face and server Pis; their code is not in this repository.
+The finished course project is a refrigerator assistant built on three Raspberry Pi 5 boards, each with a Hailo-8L NPU: a face Pi recognises who is standing at the refrigerator, a food Pi (this repository) counts produce going in and out, and a server Pi checks each item against the user's dietary restrictions and suggests recipes with a local LLM. Teammates built the face and server Pis; their code is not in this repository. The whole team system is described in [team/](team/README.md).
 
 Food Pi pipeline: IMX708 camera looking down at the refrigerator opening (30 FPS) → V5 YOLOv8s HEF on the Hailo-8L → ByteTrack → zone crossing (outer zone to inner zone = in, inner to outer = out, with an empty band in between to absorb hand jitter) → inventory with the time each item went in → `food_result.json`, published over HTTP once per second for the server Pi.
 
@@ -123,6 +123,7 @@ hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classe
 | [VM_CHECK.md](VM_CHECK.md) | Steps to compare HEF output with ONNX |
 | [PC_TOOLS.md](PC_TOOLS.md), [pc_tools/](pc_tools/README.md) | PC inference and verification tools |
 | [PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md) | Later food-list evaluation and improvement plan |
+| [team/](team/README.md) | The three-Pi team system: face, food and server parts, results, communication |
 | [final/](final/README.md) | Final food Pi app, logic tests, HEF compile script and record, V5 evaluation JSON |
 | [v5/](v5/RESULTS_V5.md) | V5 YOLOv8s results, compile steps and the pre-compile handoff |
 | [v4/](v4/RESULTS_V4.md), [v6/](v6/leak_check.json) | V4 synthetic-data experiment, V6 overlap check |
@@ -137,7 +138,7 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 
 냉장고 안 과채류 15종을 찾는 검출 모델이다. 최신 모델은 위에서 내려다보는 카메라와 손에 든 물건에 맞춰 다시 학습한 **V5(YOLOv8s)**이고, 아래 "결과와 한계"는 이전 모델 V3(YOLOv8n) 기준이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비를 했고, V5를 INT8 HEF로 컴파일해 파이에서 실행했다. 같은 파이에서 검출 1장이 CPU 391 ms, NPU 18.7 ms(21배)이고, 카메라를 포함한 전체 처리는 30 FPS다. HEF와 ONNX의 검출은 고정 입력 24장에서 102개 중 100개(98%)가 일치했다. **실제 냉장고와 실물로는 평가하지 않았다**(휴대폰 화면 사진으로 시험). 최종 파이 코드와 컴파일 기록은 [final/](final/README.md)에 있다.
 
-최종 과제는 라즈베리파이 3대로 만든 냉장고 어시스턴트다. 얼굴 파이가 사용자를 알아보고, 음식 파이(이 저장소)가 넣고 뺀 과채류를 세며, 서버 파이가 사용자의 식이 제한에 따라 재료를 판정하고 로컬 LLM으로 요리를 추천한다. 얼굴 파이와 서버 파이는 팀원이 만들었고 이 저장소에 없다.
+최종 과제는 라즈베리파이 3대로 만든 냉장고 어시스턴트다. 얼굴 파이가 사용자를 알아보고, 음식 파이(이 저장소)가 넣고 뺀 과채류를 세며, 서버 파이가 사용자의 식이 제한에 따라 재료를 판정하고 로컬 LLM으로 요리를 추천한다. 얼굴 파이와 서버 파이는 팀원이 만들었고 이 저장소에 없다. 팀 전체 시스템 설명은 [team/](team/README.md)에 있다.
 
 대학 NPU 수업의 팀 과제다. 작성자는 식재료 인식(파이 B: 데이터, 학습, 평가, 변환 준비, PC 도구)을 맡았고, 팀원이 다른 파이에서 얼굴 인식과 사용자 정보를 맡았다(이 저장소에 없음). 명령 실행과 문서 작성의 대부분은 작성자 지시에 따라 AI 코딩 에이전트가 수행했고, 수행 주체는 작업일지에 기록했다.
 
