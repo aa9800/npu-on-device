@@ -36,7 +36,7 @@ IMX708 (30 FPS) -> YOLOv8s HEF on Hailo-8L (score >= 0.25)
 ```
 
 - **Zones:** Frame fractions — outer `[0.08, 0.10, 0.92, 0.40]`, inner `[0.08, 0.60, 0.92, 0.92]`. The neutral band (`0.40–0.60`) makes no decision so hand jitter does not flip in/out. Edits to `zone.json` take effect within a second.
-- **Event rules:** A crossing requires a track with at least 3 observations and at least 2 votes for its most common class. A track unseen for more than 8 frames (9 frames) is closed; if it has no event yet, meets those same observation/vote minimums, visited a zone, and moved toward the other zone's centre, an event is inferred (`inferred: true`). The same class and direction within 0.8 s counts once, even across different tracks.
+- **Event rules:** A crossing requires a track with at least 3 observations and at least 2 votes for its most common class; a crossing seen earlier is held and counted once the track meets both. A track unseen for more than 8 frames (9 frames) is closed; if it has no event yet, meets those same observation/vote minimums, visited a zone, and moved toward the other zone's centre, an event is inferred (`inferred: true`). The same class and direction within 0.8 s counts once, even across different tracks.
 - **Output (`food_result.json`):** Keys are `ts`, `frame_id` (plus `frame` with the same value for compatibility), `user_id`, `presence` (class name → 1 or 0), `detections` (`cls`, `conf`, `track_id`, `bbox`), `inventory` (count per class), `items` (`item_id`, `cls`, `added_ts`), and `recent_events` (last 5 events). With `--shelf-life`, detections and items include extra freshness keys. Rewritten about once per second while frames are processed.
 - **Video demo without a camera:** Start with `run_food.sh -i video.avi`, then run `bash put_food.sh in eggplant` or `bash put_food.sh out apple`. Requests are processed while frames run; inspect `out/food_result.json` (the last line of `put_food.sh` reads a log file that `run_food.sh` does not create).
 
@@ -46,7 +46,7 @@ IMX708 (30 FPS) -> YOLOv8s HEF on Hailo-8L (score >= 0.25)
 
 | Path | Contents |
 |---|---|
-| `food_pi/pi/` | Pi app ([fridge_app.py](food_pi/pi/fridge_app.py)), in/out and inventory logic ([fridge_logic.py](food_pi/pi/fridge_logic.py)), launcher ([run_food.sh](food_pi/pi/run_food.sh)), zone/label files, demo inventory/profile, logic tests |
+| `food_pi/pi/` | Pi app ([fridge_app.py](food_pi/pi/fridge_app.py)), in/out and inventory logic ([fridge_logic.py](food_pi/pi/fridge_logic.py)), zone file and output I/O ([fridge_io.py](food_pi/pi/fridge_io.py)), launcher ([run_food.sh](food_pi/pi/run_food.sh)), zone/label files, demo inventory/profile, logic tests |
 | [food_pi/pi/tools/compare_hef.py](food_pi/pi/tools/compare_hef.py) | HEF vs ONNX detection comparison |
 | `hef_compile/` | [compile_cpu.sh](hef_compile/compile_cpu.sh) (Hailo AI SW Suite 2025-10 Docker, offline, CPU only) and [HEF_RESULT.md](hef_compile/HEF_RESULT.md) |
 | `metadata/` | V5 YOLOv8s evaluation JSONs (validation, test, ONNX test) |
@@ -70,22 +70,23 @@ Requires the `hailo-apps` virtual environment at `~/hailo-apps/venv_hailo_apps` 
 The logic tests run anywhere with Python 3 (from the repository root):
 
 ```bash
-cd final/food_pi/pi && python3 test_logic.py && python3 test_zone.py
+cd final/food_pi/pi && python3 test_logic.py && python3 test_zone.py && python3 test_io.py \
+  && python3 tools/test_compare_hef.py && bash test_run_food.sh
 ```
 
 ---
 
-## Known Issues (Demo Record)
+## Fixed After the Demo
 
-The files in `food_pi/` are kept as they ran in the demo (except line endings). Issues found in a post-publication review are documented here rather than patched so the code remains a faithful record:
+The code as it ran in the demo is preserved in commit `614b25f`. Issues found in a post-publication review were fixed afterwards; **the fixes were checked only with the logic tests on a PC and have not been re-verified on the Raspberry Pi, Hailo-8L, or camera.**
 
-- A crossing on the second observation is not counted immediately (track too young); when the track is lost, it is emitted as `inferred` only if it also meets the minimum observations (3), class votes (2), and movement direction/distance checks (tracks seen only twice are dropped).
-- `zone.json` handling: a `null` coordinate raises an error, and after a failed reload the tracks are cleared on every retry.
-- Passing `--out-json` as a bare file name, or `--events-log` inside a missing directory, fails on start or on the first event.
-- `run_food.sh` detects `-i` and `--input` only as separate tokens, not `--input=...`.
-- `tools/compare_hef.py` matches greedily, so match counts can depend on detection order; its usage line shows an older path.
-- `hef_compile/compile_cpu.sh` is a one-off record with hard-coded run paths, not a reusable script.
-- Logic tests do not cover the 8/9-frame boundary, re-counting after the 0.8 s window, class voting, or the app's JSON output.
+- **Young crossings:** A crossing seen before the track has 3 observations and 2 class votes is held as pending and counted as soon as the track meets both minimums. A track that crosses back while still young cancels it; a track that never meets the minimums is still dropped as noise. The 0.8 s duplicate rule still applies.
+- **`zone.json`:** Coordinates are validated (four numbers in 0–1, `x1 < x2`, `y1 < y2`). An invalid or missing file keeps the previous (or default) zones with a warning, a failed file is not re-read until its mtime changes, and tracks are cleared only when the zones actually change.
+- **Output paths:** `--out-json` as a bare file name and `--events-log` in a missing directory now work (the parent directory is created only when the path has one).
+- **`run_food.sh`:** `--input=...` is recognised along with `-i` and `--input`.
+- **`tools/compare_hef.py`:** Matching is now a maximum one-to-one matching (same class, IoU ≥ 0.5), independent of detection order; the usage line shows the current path. The 100/102 figure above came from the earlier greedy matching and was not re-run.
+- **`hef_compile/compile_cpu.sh`:** The work and transfer paths (and image) come from arguments or environment variables, defaulting to the paths of the original run; the compile steps and options are unchanged.
+- **Tests:** Added cases for the 8/9-frame boundary, re-counting after the 0.8 s window, class voting, pending crossings, invalid `zone.json`, output paths, the `food_result.json` content, `compare_hef` matching, and `run_food.sh` input detection. The file I/O and JSON building moved from `fridge_app.py` to `fridge_io.py` so they can be tested without Hailo.
 
 ---
 
@@ -105,4 +106,5 @@ The files in `food_pi/` are kept as they ran in the demo (except line endings). 
 - **일치율·속도:** 고정 입력 24장에서 HEF·ONNX 검출 102개 중 100개(98%) 일치, 같은 라즈베리파이에서 검출 1장 CPU 391 ms → NPU 18.7 ms(21배), 카메라 포함 전체 30 FPS.
 - **출처 및 차이 주의:** 위 일치율·속도·FPS는 프로젝트 중 파이에서 잰 값을 제출 요약에서 옮긴 것이며 측정 기록은 저장소에 없다. 저장된 V5 기준 출력(`v5/hef_reference/expected_onnx.json`, conf 0.25)은 94개이므로 102개는 임계값이 기록되지 않은 비교 실행 결과다.
 - **한계:** 실제 냉장고와 실물로는 평가하지 않았다(휴대폰 화면 사진으로 시험). 당근, 딸기, 감자는 정확도가 낮고(Open Images test AP50 25~36%), 가지·양파는 Open Images 낱개 평가가 없다. 누가 넣었는지 모르므로 재고는 공용이다.
+- **데모 뒤 수정:** 데모 당시 코드는 커밋 `614b25f`에 그대로 있다. 이후 검토에서 찾은 문제(어린 추적의 통과 누락, `zone.json` 검증, 출력 경로, `--input=` 인식, `compare_hef` 최대 대응, 컴파일 스크립트 경로)를 고쳤으며, PC의 로직 테스트로만 확인했고 파이·Hailo·카메라에서는 다시 검증하지 않았다.
 - **미포함 파일:** 모델 파일(HEF, ONNX, PT)은 Git에 없다.

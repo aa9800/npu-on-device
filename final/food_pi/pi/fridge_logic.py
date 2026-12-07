@@ -154,6 +154,7 @@ class ZoneCounter:
     두 구역 사이의 빈 띠(gap)에서는 아무 판정도 하지 않아 떨림에 강하다.
     보조 규칙(추정 이벤트): 추적이 끊겼을 때 마지막 위치가 상대 구역에 더 가깝고
     그쪽으로 다가가는 중이었다면 그 방향 이벤트를 추정해서 만든다(inferred=True).
+    최소 관측(min_age)·표 수(min_votes)를 채우기 전의 통과는 대기시켰다가 채우는 순간 낸다.
     rect 는 픽셀 좌표 (x1, y1, x2, y2). set_zones 로 실행 중에도 바꿀 수 있다.
     한계: 이벤트 직후 같은 클래스의 중복 이벤트를 dedupe_s 동안 무시하므로,
     아주 빠르게 연속으로 같은 물건을 넣으면 일부를 놓칠 수 있다.
@@ -173,8 +174,14 @@ class ZoneCounter:
         self.recent = []
 
     def set_zones(self, outer, inner):
-        self.outer = tuple(outer)
-        self.inner = tuple(inner)
+        """구역을 바꾼다. 실제로 바뀌었을 때만 진행 중인 추적을 비우고 True 를 돌려준다
+        (추적의 '마지막 구역' 기록이 새 구역과 맞지 않으므로)."""
+        outer, inner = tuple(outer), tuple(inner)
+        if (outer, inner) == (self.outer, self.inner):
+            return False
+        self.outer, self.inner = outer, inner
+        self.tracks.clear()
+        return True
 
     def _zone_of(self, c):
         if _in_rect(self.inner, c):
@@ -203,34 +210,39 @@ class ZoneCounter:
             seen.add(tid)
             tr = self.tracks.setdefault(tid, {
                 "zone": None, "visited": set(), "age": 0, "votes": Counter(),
-                "last": 0, "hist": deque(maxlen=self.hist), "last_event": None})
+                "last": 0, "hist": deque(maxlen=self.hist), "last_event": None,
+                "pending": None})
             tr["age"] += 1
             tr["last"] = self.frame_idx
             tr["votes"][cls] += 1
             tr["hist"].append(center)
             z = self._zone_of(center)
-            if z is None:
-                continue
-            tr["visited"].add(z)
-            if tr["zone"] is None:
-                tr["zone"] = z
-            elif z != tr["zone"]:
-                old, tr["zone"] = tr["zone"], z
-                n = tr["votes"].most_common(1)[0][1]
-                if tr["age"] >= self.min_age and n >= self.min_votes:
+            if z is not None:
+                tr["visited"].add(z)
+                if tr["zone"] is None:
+                    tr["zone"] = z
+                elif z != tr["zone"]:
+                    old, tr["zone"] = tr["zone"], z
                     etype = "in" if (old == "outer" and z == "inner") else "out"
-                    self._emit(tr, tid, etype, ts, False, events)
+                    # 너무 어린 추적의 통과는 기억해 두었다가 조건을 채우면 낸다.
+                    # 어린 채로 되돌아오면(반대 방향 통과) 둘 다 취소한다.
+                    tr["pending"] = None if tr["pending"] else etype
+            if tr["pending"] and self._mature(tr):
+                etype, tr["pending"] = tr["pending"], None
+                self._emit(tr, tid, etype, ts, False, events)
         for tid in [t for t, tr in self.tracks.items()
                     if self.frame_idx - tr["last"] > self.lost_frames]:
             tr = self.tracks.pop(tid)
             self._infer_on_lost(tr, tid, ts, events)
         return events
 
+    def _mature(self, tr):
+        """최소 관측 수와 최다 클래스 표 수를 채웠는지."""
+        return (tr["age"] >= self.min_age
+                and tr["votes"].most_common(1)[0][1] >= self.min_votes)
+
     def _infer_on_lost(self, tr, tid, ts, events):
-        if tr["last_event"] is not None or tr["age"] < self.min_age:
-            return
-        n = tr["votes"].most_common(1)[0][1]
-        if n < self.min_votes or len(tr["hist"]) < 2:
+        if tr["last_event"] is not None or not self._mature(tr) or len(tr["hist"]) < 2:
             return
         first, last = tr["hist"][0], tr["hist"][-1]
         co, ci = _rect_center(self.outer), _rect_center(self.inner)

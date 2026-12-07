@@ -11,9 +11,18 @@ PY=~/hailo-apps/venv_hailo_apps/bin/python
 PORT=8001
 mkdir -p out
 
+# 입력 인자(-i X, --input X, --input=X)가 있으면 0
+has_input_arg() {
+  local a
+  for a in "$@"; do
+    case "$a" in -i|--input|--input=*) return 0 ;; esac
+  done
+  return 1
+}
+
 # 입력을 따로 주지 않으면 파이 카메라 사용
 INPUT=(-i rpi)
-for a in "$@"; do [ "$a" = "-i" ] || [ "$a" = "--input" ] && INPUT=(); done
+has_input_arg "$@" && INPUT=()
 
 # 결과 폴더만 HTTP로 공개(이미 켜져 있으면 다시 켜지 않음)
 if ! ss -ltn 2>/dev/null | grep -q ":$PORT "; then

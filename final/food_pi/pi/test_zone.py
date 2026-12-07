@@ -115,4 +115,71 @@ for y in [360, 340, 300, 190, 150, 100]:
     clk.t += 1.0   # dedupe 시간 지나도록
 check("뺌 -> 재고 비어 있음", fr.snapshot()["inventory"] == {})
 
+# 12. 8/9 프레임 경계: 8프레임 안 보여도 같은 추적 유지, 9프레임째에 종료
+zc = ZoneCounter(OUTER, INNER)
+evs, t = run(zc, 50, "cup", [100, 150, 190])
+evs += lose(zc, t, n=8)
+check("8프레임 미관측 = 추적 유지", 50 in zc.tracks)
+evs += zc.update([(50, "cup", (300, 330))], t + 1.0)
+check("8프레임 뒤 다시 보이면 같은 추적으로 넣음", types(evs) == ["in"] and evs[0]["inferred"] is False)
+zc = ZoneCounter(OUTER, INNER)
+evs, t = run(zc, 51, "cup", [100, 150, 190])
+evs += lose(zc, t, n=9)
+check("9프레임 미관측 = 추적 종료", 51 not in zc.tracks)
+evs += zc.update([(51, "cup", (300, 330))], t + 1.0)
+check("종료 뒤 안쪽에서 다시 보이면 새 추적(이벤트 없음)", evs == [])
+
+# 13. 같은 클래스·방향 중복 제거 창(0.8 s): 안이면 한 번, 지나면 다시 센다
+zc = ZoneCounter(OUTER, INNER)
+evs = []
+for tid, t0 in [(60, 0.0), (61, 0.5), (62, 0.8)]:
+    e, _ = run(zc, tid, "cup", [100, 150, 190, 300], t0=t0, dt=0.0)
+    evs += e
+check("0.8 s 안 중복은 한 번, 0.8 s 지나면 다시 셈", [e["track_id"] for e in evs] == [60, 62])
+
+# 14. 클래스 투표: 가장 많이 나온 클래스로 기록
+zc = ZoneCounter(OUTER, INNER)
+evs = []
+for i, (y, c) in enumerate(zip([100, 150, 190, 300, 340], ["apple", "tomato", "apple", "apple", "tomato"])):
+    evs += zc.update([(70, c, (300, y))], i * 0.1)
+check("투표 클래스 apple", [(e["type"], e["cls"]) for e in evs] == [("in", "apple")])
+
+# 15. 구역이 실제로 바뀔 때만 추적 초기화
+zc = ZoneCounter(OUTER, INNER)
+run(zc, 80, "cup", [100, 150])
+zc.set_zones(OUTER, INNER)
+check("같은 구역 다시 적용 = 추적 유지", 80 in zc.tracks)
+zc.set_zones((50, 60, 590, 210), INNER)
+check("구역이 바뀌면 추적 초기화", zc.tracks == {})
+
+# 16. 두 번째 관측에서 통과(너무 어림) -> 최소 관측을 채우는 순간 넣음
+zc = ZoneCounter(OUTER, INNER)
+evs, t = run(zc, 90, "cup", [150, 330])
+check("두 번째 관측 통과는 아직 안 셈", evs == [])
+e, t = run(zc, 90, "cup", [340], t0=t)
+check("세 번째 관측에서 넣음(추정 아님)", types(e) == ["in"] and e[0]["inferred"] is False)
+e = lose(zc, t)
+check("그 뒤 사라져도 중복 없음", e == [])
+
+# 17. 대기 중 통과도 투표 조건을 채워야 센다
+zc = ZoneCounter(OUTER, INNER)
+evs = []
+for i, (y, c) in enumerate(zip([150, 330, 340, 350], ["apple", "tomato", "banana", "tomato"])):
+    evs += zc.update([(91, c, (300, y))], i * 0.1)
+    if i == 2:
+        check("투표 미달(각 1표)이면 대기", evs == [])
+check("투표가 채워지면 tomato 넣음", [(e["type"], e["cls"]) for e in evs] == [("in", "tomato")])
+
+# 18. 어린 추적이 넘어갔다 바로 돌아오면 대기 통과 취소
+zc = ZoneCounter(OUTER, INNER)
+evs, t = run(zc, 92, "cup", [150, 330, 150, 150, 150])
+evs += lose(zc, t)
+check("어릴 때 넘어갔다 돌아옴 = 이벤트 없음", evs == [])
+
+# 19. 두 번만 보고 사라진 추적은 계속 버림(잡음 필터)
+zc = ZoneCounter(OUTER, INNER)
+evs, t = run(zc, 93, "cup", [150, 330])
+evs += lose(zc, t)
+check("두 번만 본 추적은 버림", evs == [])
+
 print("ALL PASS")

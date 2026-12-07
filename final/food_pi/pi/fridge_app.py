@@ -46,6 +46,9 @@ from hailo_apps.python.standalone_apps.object_detection.object_detection_post_pr
 )
 
 from fridge_logic import ShelfLife, GateCounter, ZoneCounter, Fridge  # noqa: E402
+from fridge_io import (  # noqa: E402
+    ZoneFile, zones_to_px, write_json_atomic, append_jsonl, build_food_result,
+)
 
 logger = get_logger(__name__)
 APP_NAME = "object_detection"  # hailo-apps 설정 조회용 이름(자체 앱 이름 미등록)
@@ -86,9 +89,7 @@ class FridgeApp:
         else:
             self.gate = GateCounter(axis=args.gate_axis, pos=0, inside_side=args.inside_side,
                                     margin=args.margin, min_age=3)
-        self.zone_mtime = None
-        self.zone_norm = None
-        self.last_zone_check = 0.0
+        self.zone_file = ZoneFile(args.zone, logger)
         self.fridge = Fridge(shelf, self.gate, profile.get("allergies", []),
                              day_offset=args.day_offset)
         if args.seed:
@@ -107,7 +108,6 @@ class FridgeApp:
         self.frame_idx = 0
         self.last_json = 0.0
         self.recent_events = []
-        os.makedirs(os.path.dirname(args.out_json), exist_ok=True)
 
     # --- 한 프레임 처리 -----------------------------------------------
     def on_result(self, frame, results):
@@ -152,8 +152,7 @@ class FridgeApp:
         for ev in events:
             self.recent_events.append(ev)
             self.recent_events = self.recent_events[-20:]
-            with open(self.args.events_log, "a", encoding="utf-8") as f:
-                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+            append_jsonl(self.args.events_log, ev)
             logger.info(f"EVENT {ev['type']} {ev['cls']} (track {ev['track_id']})")
 
         self.draw(frame, draw_items, h, w)
@@ -191,36 +190,9 @@ class FridgeApp:
 
     # --- 구역(zone.json) 실시간 다시 읽기 -----------------------------------
     def reload_zones_if_changed(self, h, w):
-        now = time.time()
-        first = self.zone_norm is None
-        if not first and now - self.last_zone_check < 1.0:
-            return
-        self.last_zone_check = now
-        path = self.args.zone
-        try:
-            mtime = os.path.getmtime(path)
-        except OSError:
-            mtime = None
-        if not first and mtime == self.zone_mtime and self.zone_norm is not None:
-            return
-        try:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f)
-            outer, inner = data["outer"], data["inner"]
-            assert len(outer) == 4 and len(inner) == 4
-            self.zone_norm = (outer, inner)
-            self.zone_mtime = mtime
-            logger.info(f"zone loaded: outer={outer} inner={inner}")
-        except Exception as e:  # 파일이 없거나 잘못되면 기본값/이전 값 유지
-            if self.zone_norm is None:
-                self.zone_norm = ([0.08, 0.10, 0.92, 0.40], [0.08, 0.60, 0.92, 0.92])
-            logger.warning(f"zone.json 읽기 실패({e}); 이전/기본 구역 사용")
-        o, i = self.zone_norm
-        px = lambda r: (r[0] * w, r[1] * h, r[2] * w, r[3] * h)  # noqa: E731
-        self.gate.set_zones(px(o), px(i))
-        if not first:
-            # 구역이 바뀌면 진행 중이던 추적의 '마지막 구역' 기록이 새 구역과 맞지 않으므로 초기화
-            self.gate.tracks.clear()
+        # 잘못된 파일은 ZoneFile 이 이전/기본 구역으로 대신하고, 추적은 구역이 실제로
+        # 바뀌었을 때만 set_zones 가 초기화한다.
+        self.gate.set_zones(*zones_to_px(self.zone_file.poll(time.time()), w, h))
 
     # --- 화면 ------------------------------------------------------------
     def draw(self, frame, draw_items, h, w):
@@ -277,33 +249,9 @@ class FridgeApp:
         if now - self.last_json < 1.0:
             return
         self.last_json = now
-        snap = self.fridge.snapshot()
-        shelf_on = self.args.shelf_life
-        detections = []
-        for tid, cls, score, tb in draw_items:
-            d = {"cls": cls, "conf": round(score, 3), "track_id": tid,
-                 "bbox": [int(v) for v in tb]}
-            if shelf_on:
-                d["mark"], d["reason"] = self.fridge.mark_for(cls)
-            detections.append(d)
-        if not shelf_on:
-            # 신선도 끔(기본): 물건별로 번호, 종류, 넣은 시각만 보낸다
-            snap["items"] = [{"item_id": r["item_id"], "cls": r["cls"],
-                              "added_ts": r["added_ts"]} for r in snap["items"]]
-        # 모든 클래스의 있음(1)/없음(0). 서버가 목록을 고정된 순서로 그리기 쉽게 한다.
-        counts = snap["inventory"]
-        presence = {name: (1 if counts.get(name, 0) > 0 else 0)
-                    for name in self.labels if name != "unlabeled"}
-        # frame_id: 팀 계획서(food_result 규격) 이름. frame은 이전 호환용으로 함께 둔다.
-        out = {"ts": snap["ts"], "frame_id": self.frame_idx, "frame": self.frame_idx,
-               "user_id": self.user_id,
-               "presence": presence,
-               "detections": detections, "inventory": snap["inventory"],
-               "items": snap["items"], "recent_events": self.recent_events[-5:]}
-        tmp = self.args.out_json + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(out, f, ensure_ascii=False)
-        os.replace(tmp, self.args.out_json)
+        out = build_food_result(self.fridge, self.labels, self.frame_idx, self.user_id,
+                                draw_items, self.recent_events, self.args.shelf_life)
+        write_json_atomic(self.args.out_json, out)
 
 
 def parse_args():

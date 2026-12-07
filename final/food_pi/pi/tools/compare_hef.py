@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """파이에서 실행: HEF(NMS 포함)로 ref24 이미지를 추론하고 ONNX 기대 출력과 비교한다.
 
-사용: python3 compare_hef.py <hef 경로> <expected json> [출력 json]
-  예) python3 ~/fridge/compare_hef.py ~/fridge/models/fridge15_v5n_yolov8n_h8l.hef ~/fridge/ref24/expected_v5n.json
+사용: python3 tools/compare_hef.py <hef 경로> <expected json> [출력 json]
+  예) python3 ~/fridge/tools/compare_hef.py ~/fridge/models/fridge15_v5s_yolov8s_h8l.hef ~/fridge/ref24/expected_onnx.json
 
 - 입력: ref24/images/*.png (이미 640 letterbox). BGR->RGB, uint8 그대로(HEF 안에서 /255).
 - HEF NMS 출력 좌표 순서는 추측하지 않는다: [y1,x1,y2,x2] 와 [x1,y1,x2,y2] 두 해석을 모두 계산해 보고
   더 잘 맞는 쪽을 알려 준다.
-- 매칭 기준: 같은 클래스, IoU >= 0.5. 기대 검출이 50개 넘는 무더기 사진은 따로 집계.
+- 매칭 기준: 같은 클래스, IoU >= 0.5, 1:1 최대 대응(순서 무관). 기대 검출이 50개 넘는 무더기 사진은 따로 집계.
 - 이것은 양자화 전후 일치도 점검이지 정답(GT) 정확도가 아니다.
 """
 import json
@@ -15,10 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-import cv2
 import numpy as np
-from hailo_platform import (HEF, VDevice, ConfigureParams, HailoStreamInterface,
-                            InputVStreamParams, OutputVStreamParams, InferVStreams, FormatType)
 
 CONF = 0.25
 
@@ -31,20 +28,38 @@ def iou(a, b):
     return inter / u if u > 0 else 0.0
 
 
-def match(exp, got):
-    """exp/got: list of (cls, box). 탐욕 매칭으로 대응 개수."""
-    used, n = set(), 0
-    for c, b in exp:
-        best, bi = 0.5, None
-        for j, (c2, b2) in enumerate(got):
-            if j in used or c2 != c:
-                continue
-            v = iou(b, b2)
-            if v >= best:
-                best, bi = v, j
-        if bi is not None:
-            used.add(bi)
-            n += 1
+def match(exp, got, thr=0.5):
+    """exp/got: list of (cls, box). 같은 클래스, IoU >= thr 인 1:1 대응의 최대 개수.
+
+    검출 순서와 무관하도록 이분 매칭의 증가 경로(BFS)로 구한다(외부 패키지 없음).
+    """
+    adj = [[j for j, (c2, b2) in enumerate(got) if c2 == c and iou(b, b2) >= thr]
+           for c, b in exp]
+    got_of = [None] * len(exp)   # 기대 i 에 대응한 HEF 검출 j
+    exp_of = [None] * len(got)   # HEF 검출 j 에 대응한 기대 i
+    n = 0
+    for s in range(len(exp)):
+        prev, queue, free = {}, [s], None
+        for i in queue:          # 반복 중에 queue 가 늘어난다(BFS)
+            for j in adj[i]:
+                if j in prev:
+                    continue
+                prev[j] = i
+                if exp_of[j] is None:
+                    free = j
+                    break
+                queue.append(exp_of[j])
+            if free is not None:
+                break
+        if free is None:
+            continue
+        j = free
+        while j is not None:     # 경로를 거꾸로 따라가며 대응을 바꾼다
+            i = prev[j]
+            j_old = got_of[i]
+            got_of[i], exp_of[j] = j, i
+            j = j_old
+        n += 1
     return n
 
 
@@ -66,6 +81,11 @@ def parse(raw, order):
 
 
 def main():
+    # Hailo/OpenCV 는 파이에서만 필요하다(match 는 이것 없이 시험할 수 있게 여기서 읽는다).
+    import cv2
+    from hailo_platform import (HEF, VDevice, ConfigureParams, HailoStreamInterface,
+                                InputVStreamParams, OutputVStreamParams, InferVStreams, FormatType)
+
     hef_path, exp_path = sys.argv[1], sys.argv[2]
     out_path = sys.argv[3] if len(sys.argv) > 3 else str(Path(exp_path).with_name("hef_" + Path(hef_path).stem + ".json"))
     img_dir = Path(exp_path).parent / "images"
