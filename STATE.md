@@ -1,6 +1,16 @@
 # Current State — NPU On-Device
 
-기준: **2026-11-11 KST**, 수행자 Codex · 저장소 `aa9800/npu-on-device`.
+기준: **2026-11-14 KST**, 수행자 Claude Code(집 PC) · 저장소 `aa9800/npu-on-device`.
+
+## V5 최종 모델과 Hailo-8L 컴파일 인계 — 2026-11-14
+
+- 최종 모델 **V5 YOLOv8s**. Open Images test 낱개 실제 사진 mAP50 58.77%, 큰 물체만 68.87%, 기존 시장 사진 test 39.86%. 위 시점 생성 장면 87.31%는 부풀려진 비교용 수치.
+- 전달 ZIP은 사용자가 Google 드라이브에 올렸다. 다음 단계는 노트북 VM에서 HEF 컴파일·출력 비교·속도 측정. 상세: [v5/HANDOFF_FOR_AI.md](v5/HANDOFF_FOR_AI.md).
+- V6(Roboflow 데이터 추가)는 평가 사진 겹침을 발견해 제거 후 재학습했으나 실제 사진 평가에서 V5를 넘지 못해 불채택: [v6/leak_check.json](v6/leak_check.json).
+- 예비 YOLOv8n(V5 데이터) 완료: Open Images test 낱개 mAP50 55.54%. 전달 ZIP `fridge15_v5n_yolov8n_hailo8l.zip` SHA256 25c014fa3dd9cb5256a59892dead8ea4c871ff71bf08ed6afaa3fd2146c32852.
+- 확인 못함: 실제 냉장고 영상 성능, HEF 컴파일 성공, 양자화 후 정확도, 파이 FPS.
+
+## 이전 기록 — 2026-11-11 (Codex)
 
 ## V4 로컬 산출물과 음식 목록 평가 — 2026-11-11
 

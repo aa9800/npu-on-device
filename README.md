@@ -1,6 +1,6 @@
 # NPU On-Device: Refrigerator Produce Recognition
 
-A YOLOv8n object detector for 15 kinds of fruit and vegetables, trained to run on a Hailo-8L NPU attached to a Raspberry Pi 5 inside a refrigerator. Training, evaluation, ONNX export and PC-side verification tools are done. **HEF compilation and the run on the Pi have not been done yet.**
+An object detector for 15 kinds of fruit and vegetables, trained to run on a Hailo-8L NPU attached to a Raspberry Pi 5 inside a refrigerator. The latest model is **V5 (YOLOv8s)**, retrained for a top-down camera and items held in a hand; the earlier V3 (YOLOv8n) is documented below with its PC tools. Training, evaluation, ONNX export and PC-side verification tools are done. **HEF compilation and the run on the Pi have not been done yet.**
 
 ![Per-class AP50 bar chart of the final YOLOv8n model](docs/images/per-class-ap50.png)
 
@@ -24,7 +24,7 @@ Per-class AP50 of the final model (V3) on the fixed 1,273-image test set. Chart 
 | Mean AP50 of the 5 COCO classes, original COCO `yolov8n.pt` | 5-class comparison, GPU, only those 5 classes' labels and predictions | 17.38% |
 | Mean AP50 of the 5 COCO classes, V3 | 5-class comparison, GPU, same conditions | 47.93% |
 
-The 5-class rows come from a separate comparison and cannot be compared directly with the 15-class rows. A later experiment (V4, YOLOv8n and YOLOv8s, see [STATE.md](STATE.md) and [PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md)) was evaluated on the validation split with a food-name-list metric; it has no test result here, and the model to deploy has not been decided.
+The 5-class rows come from a separate comparison and cannot be compared directly with the 15-class rows. Later models (V4 and V5) are summarised in the next section; V5 YOLOv8s is the model handed over for HEF compilation.
 
 Limits that matter when reading these numbers:
 
@@ -34,12 +34,27 @@ Limits that matter when reading these numbers:
 - The V1 numbers were withdrawn because of that bug (Green Banana was not mapped to banana, and the author's Lemon labels had been wrongly excluded). Its numbers are excluded from this README and from the final report in RESULTS.md. They still appear in the day-by-day log ([Work_Logs/2026-11-08.md](Work_Logs/2026-11-08.md)) as history, marked as withdrawn; the V1 model and logs are kept.
 - All evaluation is on public still images. Real refrigerator viewpoints, hands moving items, lighting and packaging have not been tested.
 
+**Latest model: V5 (YOLOv8s).** The camera looks down into the refrigerator and items go in one at a time, held in a hand, so V5 added single-object photos from Open Images, motion-blurred copies, the V4 synthetic refrigerator scenes and generated top-down hand-held scenes (26,685 training images in total). Test results, 640 input, FP32, conf 0.001, NMS IoU 0.7, max_det 300 (mAP50 / mAP50-95, %):
+
+| Test set | Images | V4 YOLOv8s | V5 YOLOv8s |
+|---|---:|---:|---:|
+| Original test (market stalls and dishes, same set as above) | 1,273 | 38.76 / 24.15 | 39.86 / 24.69 |
+| Open Images test, single objects | 1,017 | 31.85 / 25.33 | 58.77 / 47.82 |
+| Open Images test, single large objects | 451 | 32.98 / 27.92 | 68.87 / 60.91 |
+
+- The Open Images test split was not used for training, but V5 trained on Open Images train images and V4 did not, so part of the gain comes from training on the same source.
+- A fourth set of generated top-down hand-held scenes (V5 87.31%) is left out of the table: it was made by the same generator as the training scenes and labelled automatically, so it only compares models.
+- The model was selected on validation and the test sets were evaluated once afterwards. ONNX output matches PyTorch to 0.01 percentage points.
+- A V6 with extra Roboflow data was dropped after an evaluation-overlap check and a retrain did not beat V5 ([v6/](v6/leak_check.json)). A backup YOLOv8n trained on the V5 data reaches 55.54% mAP50 on the Open Images single-object test.
+- Details, per-class AP50 and file checksums: [v5/RESULTS_V5.md](v5/RESULTS_V5.md). Compile steps and team integration: [v5/COMPILE.md](v5/COMPILE.md), [v5/INTEGRATION.md](v5/INTEGRATION.md).
+
 **Status.**
 
 - Done: data audit and label correction, training (V1 to V3), test evaluation, before/after comparison for the COCO classes, ONNX export and checks, PC inference and output-comparison tools ([pc_tools/](pc_tools/README.md)), a handoff package for compilation.
-- Not done: HEF compile for `hailo8l`, quantization accuracy, any run on the Raspberry Pi (FPS, latency), the in/out tracker and the expiry and allergy display.
+- Done for V5: retraining for the top-down hand-held use case, evaluation on real single-object photos, ONNX export, an in/out event rule for the Pi side ([v5/pi_integration/fridge_events.py](v5/pi_integration/fridge_events.py)), an ONNX output decoder for PC checks (not for HEF output), and a compile handoff.
+- Not done: HEF compile for `hailo8l`, quantization accuracy, any run on the Raspberry Pi (FPS, latency), real refrigerator video, and the expiry and allergy display.
 
-**Next.** Compile the ONNX model to a HEF with Hailo DFC 3.33 and Model Zoo 2.17 for `hailo8l` with 15 classes, then compare HEF and ONNX outputs on the fixed 24 images ([VM_CHECK.md](VM_CHECK.md)). After that, measure FPS and latency on the Pi with the IMX708 camera and add real refrigerator photos to the evaluation ([PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md)).
+**Next.** Compile the V5 ONNX model (`yolov8s`) to a HEF with Hailo DFC 3.33 and Model Zoo 2.17 for `hailo8l` with 15 classes, then compare HEF and ONNX outputs on the fixed 24 images ([VM_CHECK.md](VM_CHECK.md)). After that, measure FPS and latency on the Pi with the IMX708 camera and add real refrigerator photos to the evaluation ([PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md)).
 
 **Team and role.** This was a university NPU course team project. The author owned the food recognition part (the "Pi B" side: data, training, evaluation, export and the PC tools). A teammate owned face recognition and user information on a second Pi, which is not in this repository. Most commands and documents were produced with AI coding agents under the author's direction; [Work_Logs/](Work_Logs/README.md) records who did what.
 
@@ -68,7 +83,7 @@ Demo on the 24 fixed images (Windows, uses the existing environment, installs an
 
 Each run writes annotated images and `predictions.json` to a new `pc_tools/runs/demo_<time>_<id>/` folder (ignored by Git). The comparison with the stored ONNX output (`reference_comparison.json`) is written only when the input is the default fixed folder `hef_reference/images`. Use `--source <folder>` for your own photos and `--model <project-root>/v3/deliverables/best.pt --device 0` for the GPU. `pc_tools/infer_images.py` can also run on its own, but it requires `ultralytics==8.3.161` and raises an error with any other version. A missing detection does not prove the object is absent, and the output comparison checks conversion consistency, not accuracy or HEF success. Details: [PC_TOOLS.md](PC_TOOLS.md).
 
-Draft HEF compile commands for the conversion VM (not run yet):
+Draft HEF compile commands for the V3 model on the conversion VM (not run yet; for V5 use `yolov8s` and follow [v5/COMPILE.md](v5/COMPILE.md)):
 
 ```bash
 hailomz parse yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l
@@ -86,6 +101,8 @@ hailomz compile yolov8n --ckpt /work/fridge/best.onnx --hw-arch hailo8l --classe
 | [VM_CHECK.md](VM_CHECK.md) | Steps to compare HEF output with ONNX |
 | [PC_TOOLS.md](PC_TOOLS.md), [pc_tools/](pc_tools/README.md) | PC inference and verification tools |
 | [PERFORMANCE_RESEARCH.md](PERFORMANCE_RESEARCH.md) | Later food-list evaluation and improvement plan |
+| [v5/](v5/RESULTS_V5.md) | V5 YOLOv8s results, compile steps, Pi integration code and handoff |
+| [v4/](v4/RESULTS_V4.md), [v6/](v6/leak_check.json) | V4 synthetic-data experiment, V6 overlap check |
 | [research_notes.md](research_notes.md) | Background research on models, Hailo toolchain and datasets |
 | [STATE.md](STATE.md), [HANDOFF_home_pc.md](HANDOFF_home_pc.md), [Work_Logs/](Work_Logs/README.md) | Working state, handoff and day-by-day logs (Korean) |
 
@@ -95,7 +112,7 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 
 ## 한국어 요약
 
-냉장고 안 과채류 15종을 찾는 YOLOv8n 검출 모델이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비와 PC 검증 도구까지 마쳤다. **실제 HEF 컴파일과 파이 실행은 아직 하지 않았다.**
+냉장고 안 과채류 15종을 찾는 검출 모델이다. 최신 모델은 위에서 내려다보는 카메라와 손에 든 물건에 맞춰 다시 학습한 **V5(YOLOv8s)**이고, 아래 "결과와 한계"는 이전 모델 V3(YOLOv8n) 기준이다. 대상 장치는 Raspberry Pi 5에 붙인 Hailo-8L NPU(`hailo8l`)다. 집 Windows PC(RTX 5070)에서 학습, 평가, ONNX 준비와 PC 검증 도구까지 마쳤다. **실제 HEF 컴파일과 파이 실행은 아직 하지 않았다.**
 
 대학 NPU 수업의 팀 과제다. 작성자는 식재료 인식(파이 B: 데이터, 학습, 평가, 변환 준비, PC 도구)을 맡았고, 팀원이 다른 파이에서 얼굴 인식과 사용자 정보를 맡았다(이 저장소에 없음). 명령 실행과 문서 작성의 대부분은 작성자 지시에 따라 AI 코딩 에이전트가 수행했고, 수행 주체는 작업일지에 기록했다.
 
@@ -118,7 +135,7 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 - 레몬, 가지, 파프리카는 여전히 약하다.
 - V1 결과에서 라벨 매핑 오류를 발견해 V1 수치는 철회했고 최종 보고에서 제외했다. 작업일지에는 철회 표시와 함께 이력으로 남아 있다. 원본 데이터와 이전 모델은 보존했다.
 - 분할 간 그룹/해시 교집합이 0임은 확인했지만, COCO 사전학습 이미지와의 겹침은 확인하지 않았다.
-- 이 README의 test 수치는 V3 모델 기준이다. 이후 V4 실험(검증 분할, 음식 이름 목록 지표)은 [STATE.md](STATE.md)에 있고, 배포 모델은 아직 정하지 않았다.
+- 위 test 수치는 V3 모델 기준이다. 최신 V5 YOLOv8s는 같은 test 1,273장에서 mAP50 39.86%, 학습에 쓰지 않은 Open Images test 낱개 사진 1,017장에서 58.77%(V4 YOLOv8s 31.85%)다. V5는 Open Images train을 학습했고 V4는 하지 않았으므로 이 차이에는 같은 출처를 학습한 이점이 포함된다. 자세한 내용은 [v5/RESULTS_V5.md](v5/RESULTS_V5.md)에 있고, HEF 컴파일 대상은 V5다.
 - V1 test 표본을 본 뒤 매핑을 고쳤으므로 test는 완전 블라인드인 외부 평가가 아니다.
 - 공개 정지 이미지 평가이며, 실제 냉장고 시점, 손 가림, 조명, 포장은 검증하지 않았다.
 
@@ -136,7 +153,7 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 
 ### 다음 작업 (미완료)
 
-- [ ] 노트북 VM: DFC 3.33 / Model Zoo 2.17에서 **hailo8l / 15종** HEF 컴파일, 양자화 전후 비교
+- [ ] 노트북 VM: DFC 3.33 / Model Zoo 2.17에서 V5 **yolov8s / hailo8l / 15종** HEF 컴파일, 양자화 전후 비교 ([v5/COMPILE.md](v5/COMPILE.md))
 - [ ] 파이: IMX708 실영상 인식, FPS/지연, 조명/가림 검증
 - [ ] 입출고 트래커, 입고일과 참고 보관기간, 알레르기/미확인 표시 통합
 
@@ -144,4 +161,4 @@ Do not read the published Hailo-8 benchmark tables as Hailo-8L measurements of t
 
 ### 이어서 읽기
 
-[HANDOFF_home_pc.md](HANDOFF_home_pc.md) → [STATE.md](STATE.md) → [RESULTS.md](RESULTS.md). 조사 근거는 [research_notes.md](research_notes.md), 요청, 결정, 검증 이력은 [작업일지](Work_Logs/README.md)를 본다.
+[STATE.md](STATE.md) → [v5/HANDOFF_FOR_AI.md](v5/HANDOFF_FOR_AI.md) → [v5/RESULTS_V5.md](v5/RESULTS_V5.md). V3 기록은 [HANDOFF_home_pc.md](HANDOFF_home_pc.md)와 [RESULTS.md](RESULTS.md)에 있다. 조사 근거는 [research_notes.md](research_notes.md), 요청, 결정, 검증 이력은 [작업일지](Work_Logs/README.md)를 본다.

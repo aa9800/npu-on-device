@@ -1,0 +1,228 @@
+{
+ "purpose": "HEF 출력 비교용 고정 입력. 정답(GT) 아님. 12장 위 시점 생성 장면(hh_test) + 12장 Open Images test 낱개",
+ "preprocess": "OpenCV BGR 읽기 → Ultralytics LetterBox 640 (auto False, center True, 빈칸 114) → PNG. ONNX 입력은 RGB, NCHW, float32, /255",
+ "postprocess": {
+  "conf": 0.25,
+  "nms_iou": 0.7,
+  "max_det": 300,
+  "coords": "640 PNG 위 xyxy 픽셀"
+ },
+ "images": [
+  {
+   "image": "00.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_cabbage_t0117.jpg",
+   "original_hw": [
+    768,
+    640
+   ],
+   "prepared_sha256": "1aad485ad1818a9db7f806742cf384c6ec8eb3751657e57dca05086af5392974"
+  },
+  {
+   "image": "01.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_tomato_t0119.jpg",
+   "original_hw": [
+    768,
+    640
+   ],
+   "prepared_sha256": "bc6c4cb382bbcc33701ebb73f12ceb5541ce76adfceb7be4386c83c516fe86a8"
+  },
+  {
+   "image": "02.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_bell_pepper_t0113.jpg",
+   "original_hw": [
+    704,
+    704
+   ],
+   "prepared_sha256": "0189b9ad167fec97b44fdae758361cab5a085f96c666812d315aac33281f594a"
+  },
+  {
+   "image": "03.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_carrot_t0119.jpg",
+   "original_hw": [
+    640,
+    768
+   ],
+   "prepared_sha256": "da14b65127f8605ae71a92385831abf29f55ee9b6df2ffd766192e422db0e216"
+  },
+  {
+   "image": "04.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_onion_t0112.jpg",
+   "original_hw": [
+    640,
+    768
+   ],
+   "prepared_sha256": "a093bb58a46c7544d22ec6b367da85a8bbae7510a21c1636555caf69f3c72db5"
+  },
+  {
+   "image": "05.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_apple_t0117.jpg",
+   "original_hw": [
+    704,
+    704
+   ],
+   "prepared_sha256": "284898d9e907693f31f4d9b6f3a9c99f040193732c01187ccb0530dbb7bf179b"
+  },
+  {
+   "image": "06.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_banana_t0111.jpg",
+   "original_hw": [
+    640,
+    768
+   ],
+   "prepared_sha256": "5b299a089872db666fb814ca09a295759faba4d0c001edd4f5155f5b63b2ae26"
+  },
+  {
+   "image": "07.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_potato_t0119.jpg",
+   "original_hw": [
+    640,
+    768
+   ],
+   "prepared_sha256": "0a4d8d1b4400ba446e89700fd1d1b3d78680fc286a06ff3105a5bd1c46821830"
+  },
+  {
+   "image": "08.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_lemon_t0112.jpg",
+   "original_hw": [
+    640,
+    768
+   ],
+   "prepared_sha256": "a0c2cdeeeb6d6ecd7e4ceda48b92aa4d1729a2e9ae3bc48532a000710abb58a8"
+  },
+  {
+   "image": "09.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_banana_t0115.jpg",
+   "original_hw": [
+    704,
+    704
+   ],
+   "prepared_sha256": "ca7b36a42ae6cc4e20ce3afc95286161dd63ccdad15994a23e433195e43dce1c"
+  },
+  {
+   "image": "10.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_carrot_t0114.jpg",
+   "original_hw": [
+    640,
+    768
+   ],
+   "prepared_sha256": "1441d456abf33a4f97c9702f130b8c653e3895932f8d03bdd63c4fb579cb31ca"
+  },
+  {
+   "image": "11.png",
+   "source": "C:/fridge_project/v5/synth/handheld_top/images/hht_lemon_t0118.jpg",
+   "original_hw": [
+    640,
+    768
+   ],
+   "prepared_sha256": "2deaad902fac49f09b299102d675c85656235aa1b0619f1f105c2f8cfaa7549c"
+  },
+  {
+   "image": "12.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_13484f8e2b57eff2.jpg",
+   "original_hw": [
+    765,
+    1024
+   ],
+   "prepared_sha256": "0d28a9aa4034c55685d9a77c5a275bc974868a88c9389f533798fc517bf6bd49"
+  },
+  {
+   "image": "13.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_9237651ed182576a.jpg",
+   "original_hw": [
+    683,
+    1024
+   ],
+   "prepared_sha256": "7db524e1d10fcc096a855dcfbb3dd7bd1b0135eeea8d225b3043749a4c3617c5"
+  },
+  {
+   "image": "14.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_410690d34ff17eb4.jpg",
+   "original_hw": [
+    768,
+    1024
+   ],
+   "prepared_sha256": "d84e8a7680635c7dcf88f3ea47636fc67c9b51ae441a5320ffa2ab82e67a162a"
+  },
+  {
+   "image": "15.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_0e43a894a701cd8e.jpg",
+   "original_hw": [
+    768,
+    1024
+   ],
+   "prepared_sha256": "c560ff74c3f37627ef4988541047546f244594cb728e8722b35f0a6ab7f50e52"
+  },
+  {
+   "image": "16.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_19e35624a55fc9c4.jpg",
+   "original_hw": [
+    894,
+    1024
+   ],
+   "prepared_sha256": "f62f39356a67fb477b7a3fb08b3a29420a5a20c65ac897f3b3263569f2591057"
+  },
+  {
+   "image": "17.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_7eeb11c250c57ee6.jpg",
+   "original_hw": [
+    1024,
+    1024
+   ],
+   "prepared_sha256": "2a963eaa4a21d2cee061d1fcf89fd158156fb7ee45d623836d0a93a8ccbc17fa"
+  },
+  {
+   "image": "18.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_7ac3b6a80a5d12fe.jpg",
+   "original_hw": [
+    683,
+    1024
+   ],
+   "prepared_sha256": "d401d45b28783e7335a2855918e7fbd8edc7acf09bd70e154bbbe2034c80802d"
+  },
+  {
+   "image": "19.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_165428a681bb5c6f.jpg",
+   "original_hw": [
+    768,
+    1024
+   ],
+   "prepared_sha256": "45acb8b288dcecb4caba804892004f6dd74723cde75fab845222ee966ae60396"
+  },
+  {
+   "image": "20.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_46a0dc33d4fd181e.jpg",
+   "original_hw": [
+    681,
+    1024
+   ],
+   "prepared_sha256": "2479ef2a65bf9abfaf0c72b2fcd2bf1b3f8862f40c97b7497237162eb13e13ca"
+  },
+  {
+   "image": "21.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_1aec902b1a6e3dc2.jpg",
+   "original_hw": [
+    708,
+    1024
+   ],
+   "prepared_sha256": "ea47605d5681735867c749802f1ca737666024d57810022c089d8f9e24a302bd"
+  },
+  {
+   "image": "22.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_a14cc0105278adda.jpg",
+   "original_hw": [
+    1024,
+    1024
+   ],
+   "prepared_sha256": "a29760d13d3afe2ddef1a455e8e470b47e7acd32888ff32d3a4975ad8147c35d"
+  },
+  {
+   "image": "23.png",
+   "source": "C:/fridge_project/v5/datasets/oi13/images/test/oi_7b7af0b5cc6f6a1f.jpg",
+   "original_hw": [
+    768,
+    1024
+   ],
+   "prepared_sha256": "ab316f76fdca91b969125038a343c7f5343d1764c9f53273d077dc832b54c9c9"
+  }
+ ]
+}
