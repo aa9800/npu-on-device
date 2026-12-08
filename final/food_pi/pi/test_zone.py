@@ -222,4 +222,33 @@ evs += zc.update([(101, "cup", (310, 340))], 1.02)                            # 
 check("같은 순간 통과한 두 추적은 한 번만(대기 통과 포함)", types(evs) == ["in"])
 check("이벤트 시각은 실제 통과 시각", evs and abs(evs[0]["ts"] - 0.2) < 1e-9)
 
+# 24. 취소된 왕복의 관측 수·표는 추정 이벤트에 쓰지 않음 (cup 바깥, bowl 안쪽, plate 바깥 취소, bowl 빈 띠)
+zc = ZoneCounter(OUTER, INNER)
+evs = []
+for i, (y, c) in enumerate(zip([150, 330, 150, 260], ["cup", "bowl", "plate", "bowl"])):
+    evs += zc.update([(97, c, (300, y))], i * 0.1)
+evs += lose(zc, 0.4)
+check("취소된 왕복의 표로 추정 in 없음", evs == [])
+
+# 25. 취소 뒤 바깥에서 2표를 채우고 끝나도 추정 없음
+zc = ZoneCounter(OUTER, INNER)
+evs = []
+for i, (y, c) in enumerate(zip([190, 330, 130, 120], ["cup", "bowl", "plate", "plate"])):
+    evs += zc.update([(98, c, (300, y))], i * 0.1)
+evs += lose(zc, 0.4)
+check("취소 뒤 바깥에서 성숙해도 추정 없음", evs == [])
+
+# 26. 대기 통과가 늦게 확정돼도 재고에 넣은 시각은 실제 통과 시각
+clk2 = Clock()
+clk2.t = 1000.0
+fr2 = Fridge(shelf, ZoneCounter(OUTER, INNER), clock=clk2, day_offset=2.0)
+applied = []
+for y, c in zip([150, 330, 340, 350], ["apple", "tomato", "banana", "tomato"]):
+    applied += fr2.step([(99, c, (300, y))])
+    clk2.t += 1.0
+cross_ts = 1001.0 + 2.0 * 86400
+check("늦게 확정된 넣음: 이벤트 ts = 통과 시각", len(applied) == 1 and applied[0]["ts"] == cross_ts)
+check("늦게 확정된 넣음: added_ts = 통과 시각", fr2.inventory.items[0]["added_ts"] == cross_ts if hasattr(fr2.inventory, "items") else fr2.snapshot()["items"][0]["added_ts"] == cross_ts)
+check("늦게 확정된 넣음: wall_ts = 통과 실제 시각", applied and applied[0]["wall_ts"] == 1001.0)
+
 print("ALL PASS")

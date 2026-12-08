@@ -226,12 +226,14 @@ class ZoneCounter:
                     old, tr["zone"] = tr["zone"], z
                     etype = "in" if (old == "outer" and z == "inner") else "out"
                     if tr["pending"] and not self._mature(tr):
-                        # 조건 미달인 채로 되돌아옴 = 왕복 취소. 상대 구역을 다녀온 기록과
-                        # 좌표 이력도 돌아온 지점부터 다시 쌓는다(남기면 추적 종료 때
-                        # 추정 규칙이 이벤트를 만든다).
+                        # 조건 미달인 채로 되돌아옴 = 왕복 취소. 추적을 돌아온 지점에서
+                        # 새로 시작한 것처럼 방문 기록·좌표 이력·관측 수·표를 다시 쌓는다
+                        # (남기면 추적 종료 때 추정 규칙이 이벤트를 만든다).
                         tr["pending"] = None
                         tr["visited"] = {z}
                         tr["hist"] = deque([center], maxlen=self.hist)
+                        tr["age"] = 1
+                        tr["votes"] = Counter({cls: 1})
                     else:
                         # 대기 중인 통과가 있으면 먼저 내고(in 다음 out), 이번 통과는
                         # 성숙했으면 바로, 아니면 통과 시각과 함께 대기시킨다.
@@ -297,8 +299,9 @@ class Fridge:
         ts = self.now()
         applied = []
         for ev in self.gate.update(observations, ts):
+            # 대기했다 늦게 확정된 통과는 ev["ts"] 가 실제 통과 시각이다.
             if ev["type"] == "in":
-                item = self.inventory.add(ev["cls"], ts)
+                item = self.inventory.add(ev["cls"], ev["ts"])
                 ev = dict(ev, item_id=item["item_id"])
             else:
                 removed = self.inventory.remove(ev["cls"])
@@ -306,7 +309,8 @@ class Fridge:
                           item_id=removed["item_id"] if removed else None)
             # seq: 서버가 같은 이벤트를 두 번 세지 않게 하는 일련번호
             # wall_ts: day_offset을 더하지 않은 실제 시각(얼굴 파이 시각과 맞춰 볼 때 사용)
-            ev = dict(ev, seq=len(self.event_log) + 1, wall_ts=self.clock())
+            ev = dict(ev, seq=len(self.event_log) + 1,
+                      wall_ts=ev["ts"] - self.day_offset * SECONDS_PER_DAY)
             self.event_log.append(ev)
             applied.append(ev)
         return applied
