@@ -15,9 +15,8 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
-
 CONF = 0.25
+IOU_THR = 0.5   # 매칭 기준(같은 클래스, IoU >= 0.5). 고정값.
 
 
 def iou(a, b):
@@ -28,12 +27,12 @@ def iou(a, b):
     return inter / u if u > 0 else 0.0
 
 
-def match(exp, got, thr=0.5):
-    """exp/got: list of (cls, box). 같은 클래스, IoU >= thr 인 1:1 대응의 최대 개수.
+def match(exp, got):
+    """exp/got: list of (cls, box). 같은 클래스, IoU >= IOU_THR 인 1:1 대응의 최대 개수.
 
     검출 순서와 무관하도록 이분 매칭의 증가 경로(BFS)로 구한다(외부 패키지 없음).
     """
-    adj = [[j for j, (c2, b2) in enumerate(got) if c2 == c and iou(b, b2) >= thr]
+    adj = [[j for j, (c2, b2) in enumerate(got) if c2 == c and iou(b, b2) >= IOU_THR]
            for c, b in exp]
     got_of = [None] * len(exp)   # 기대 i 에 대응한 HEF 검출 j
     exp_of = [None] * len(got)   # HEF 검출 j 에 대응한 기대 i
@@ -64,6 +63,7 @@ def match(exp, got, thr=0.5):
 
 
 def parse(raw, order):
+    import numpy as np
     dets = []
     for cid, arr in enumerate(raw):
         arr = np.asarray(arr)
@@ -81,8 +81,9 @@ def parse(raw, order):
 
 
 def main():
-    # Hailo/OpenCV 는 파이에서만 필요하다(match 는 이것 없이 시험할 수 있게 여기서 읽는다).
+    # Hailo/OpenCV/NumPy 는 추론에만 필요하다(match 는 이것 없이 시험할 수 있게 여기서 읽는다).
     import cv2
+    import numpy as np
     from hailo_platform import (HEF, VDevice, ConfigureParams, HailoStreamInterface,
                                 InputVStreamParams, OutputVStreamParams, InferVStreams, FormatType)
 

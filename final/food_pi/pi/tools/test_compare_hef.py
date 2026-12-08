@@ -1,8 +1,10 @@
 """compare_hef.match 테스트 (Hailo 불필요). 실행: python tools/test_compare_hef.py"""
+import inspect
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import compare_hef  # noqa: E402
 from compare_hef import match  # noqa: E402
 
 
@@ -28,4 +30,7 @@ check("IoU 0.5 미만은 대응 안 함", match([(1, [0, 0, 100, 100])], [(1, [0
 check("IoU 정확히 0.5 는 대응", match([(1, [0, 0, 100, 100])], [(1, [0, 0, 100, 50])]) == 1)
 check("1:1 (검출 하나는 한 번만)", match([(1, A), (1, A)], [(1, X)]) == 1)
 check("빈 입력", match([], [(1, X)]) == 0 and match([(1, A)], []) == 0)
+check("IoU 기준은 0.5 상수(인자로 바꿀 수 없음)",
+      compare_hef.IOU_THR == 0.5 and list(inspect.signature(match).parameters) == ["exp", "got"])
+check("매칭 시험에 NumPy 불필요", "numpy" not in sys.modules)
 print("ALL PASS")

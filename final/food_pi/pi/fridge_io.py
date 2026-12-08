@@ -8,7 +8,6 @@
 """
 import json
 import logging
-import math
 import os
 
 DEFAULT_ZONES = ([0.08, 0.10, 0.92, 0.40], [0.08, 0.60, 0.92, 0.92])
@@ -18,8 +17,9 @@ def _parse_rect(name, r):
     if not isinstance(r, list) or len(r) != 4:
         raise ValueError(f"{name}: 숫자 4개 [x1, y1, x2, y2] 가 아님: {r!r}")
     for v in r:
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
             raise ValueError(f"{name}: 숫자가 아닌 좌표: {r!r}")
+        # 범위 비교는 NaN/무한대도 거르고, 아주 큰 정수도 float 변환 없이 비교한다
         if not 0.0 <= v <= 1.0:
             raise ValueError(f"{name}: 0~1 범위 밖: {r!r}")
     if not (r[0] < r[2] and r[1] < r[3]):
@@ -35,10 +35,11 @@ def parse_zones(data):
 
 
 class ZoneFile:
-    """zone.json 을 interval 초마다 확인해 mtime 이 바뀌었을 때만 다시 읽는다.
+    """zone.json 을 interval 초마다 확인해 파일이 바뀌었을 때만 다시 읽는다
+    (수정 시각(ns)·inode·크기 중 하나라도 바뀌면 바뀐 것으로 본다).
 
     읽기/검증에 실패하면 경고를 남기고 이전 구역(처음이면 기본 구역)을 유지한다.
-    실패한 파일도 mtime 을 기억하므로, 같은 파일을 매번 다시 읽어 경고를 반복하지 않는다.
+    실패한 파일도 이 서명을 기억하므로, 같은 파일을 매번 다시 읽어 경고를 반복하지 않는다.
     """
 
     def __init__(self, path, log=None, interval=1.0, default=DEFAULT_ZONES):
@@ -47,7 +48,7 @@ class ZoneFile:
         self.interval = interval
         self.default = default
         self.norm = None
-        self.mtime = None
+        self.sig = None
         self.last_check = None
 
     def poll(self, now):
@@ -56,12 +57,13 @@ class ZoneFile:
             return self.norm
         self.last_check = now
         try:
-            mtime = os.path.getmtime(self.path)
+            st = os.stat(self.path)
+            sig = (st.st_mtime_ns, st.st_ino, st.st_size)
         except OSError:
-            mtime = None
-        if self.norm is not None and mtime == self.mtime:
+            sig = None
+        if self.norm is not None and sig == self.sig:
             return self.norm
-        self.mtime = mtime
+        self.sig = sig
         try:
             with open(self.path, encoding="utf-8") as f:
                 self.norm = parse_zones(json.load(f))

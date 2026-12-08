@@ -170,10 +170,13 @@ for i, (y, c) in enumerate(zip([150, 330, 340, 350], ["apple", "tomato", "banana
         check("투표 미달(각 1표)이면 대기", evs == [])
 check("투표가 채워지면 tomato 넣음", [(e["type"], e["cls"]) for e in evs] == [("in", "tomato")])
 
-# 18. 어린 추적이 넘어갔다 바로 돌아오면 대기 통과 취소
+# 18. 어린 추적(투표 미달)이 넘어갔다 바로 돌아오면 대기 통과 취소
+#     돌아온 프레임에서 3회·2표를 채우지 못하도록 클래스를 섞는다(채우면 21번처럼 in, out).
 zc = ZoneCounter(OUTER, INNER)
-evs, t = run(zc, 92, "cup", [150, 330, 150, 150, 150])
-evs += lose(zc, t)
+evs = []
+for i, (y, c) in enumerate(zip([150, 330, 150, 150, 150], ["cup", "bowl", "plate", "cup", "cup"])):
+    evs += zc.update([(92, c, (300, y))], i * 0.1)
+evs += lose(zc, 0.5)
 check("어릴 때 넘어갔다 돌아옴 = 이벤트 없음", evs == [])
 
 # 19. 두 번만 보고 사라진 추적은 계속 버림(잡음 필터)
@@ -183,10 +186,40 @@ evs += lose(zc, t)
 check("두 번만 본 추적은 버림", evs == [])
 
 # 20. 어린 왕복이 취소된 뒤 바깥 구역에 머물거나 움직여도 추정 out 을 만들지 않음
+#     돌아온 세 번째 프레임에서는 투표 미달(각 1표)이어야 취소된다.
+MIXED = ["cup", "bowl", "plate"] + ["cup"] * 6
 for tid, ys in [(94, [150, 330] + [150] * 7), (95, [190, 330, 130]), (96, [150, 330, 150, 140])]:
     zc = ZoneCounter(OUTER, INNER)
-    evs, t = run(zc, tid, "cup", ys)
-    evs += lose(zc, t)
+    evs = []
+    for i, (y, c) in enumerate(zip(ys, MIXED)):
+        evs += zc.update([(tid, c, (300, y))], i * 0.1)
+    evs += lose(zc, len(ys) * 0.1)
     check(f"취소된 왕복 뒤 추정 없음 {ys}", evs == [])
+
+# 21. 같은 클래스로 바깥->안쪽->바깥: 돌아온 프레임에서 3회·2표를 채우므로 in 다음 out
+zc = ZoneCounter(OUTER, INNER)
+evs, t = run(zc, 97, "cup", [150, 330, 150])
+evs += lose(zc, t)
+check("성숙한 왕복은 in, out 순서로 기록", types(evs) == ["in", "out"]
+      and [e["inferred"] for e in evs] == [False, False])
+
+# 22. 취소된 왕복 뒤 좌표 이력도 돌아온 지점부터 다시 쌓는다(추정 in 없음)
+zc = ZoneCounter(OUTER, INNER)
+evs = []
+for i, (pt, c) in enumerate(zip([(50, 100), (320, 300), (320, 200), (500, 250)],
+                                ["apple", "tomato", "banana", "apple"])):
+    evs += zc.update([(98, c, pt)], i * 0.1)
+evs += lose(zc, 0.4)
+check("취소 뒤 안쪽 중심에서 멀어지면 추정 in 없음", evs == [])
+
+# 23. 대기 통과의 중복 제거는 확정 시각이 아니라 실제 통과 시각 기준
+zc = ZoneCounter(OUTER, INNER)
+evs = []
+evs += zc.update([(100, "cup", (300, 100))], 0.0)
+evs += zc.update([(100, "cup", (300, 150)), (101, "cup", (310, 150))], 0.1)
+evs += zc.update([(100, "cup", (300, 330)), (101, "cup", (310, 330))], 0.2)   # 둘 다 0.20 s 에 통과
+evs += zc.update([(101, "cup", (310, 340))], 1.02)                            # 101 은 1.02 s 에 확정
+check("같은 순간 통과한 두 추적은 한 번만(대기 통과 포함)", types(evs) == ["in"])
+check("이벤트 시각은 실제 통과 시각", evs and abs(evs[0]["ts"] - 0.2) < 1e-9)
 
 print("ALL PASS")

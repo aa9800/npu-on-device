@@ -154,7 +154,8 @@ class ZoneCounter:
     두 구역 사이의 빈 띠(gap)에서는 아무 판정도 하지 않아 떨림에 강하다.
     보조 규칙(추정 이벤트): 추적이 끊겼을 때 마지막 위치가 상대 구역에 더 가깝고
     그쪽으로 다가가는 중이었다면 그 방향 이벤트를 추정해서 만든다(inferred=True).
-    최소 관측(min_age)·표 수(min_votes)를 채우기 전의 통과는 대기시켰다가 채우는 순간 낸다.
+    최소 관측(min_age)·표 수(min_votes)를 채우기 전의 통과는 대기시켰다가 채우는 순간
+    실제 통과 시각으로 낸다. 채우기 전에 되돌아오면 왕복을 취소한다.
     rect 는 픽셀 좌표 (x1, y1, x2, y2). set_zones 로 실행 중에도 바꿀 수 있다.
     한계: 이벤트 직후 같은 클래스의 중복 이벤트를 dedupe_s 동안 무시하므로,
     아주 빠르게 연속으로 같은 물건을 넣으면 일부를 놓칠 수 있다.
@@ -224,23 +225,31 @@ class ZoneCounter:
                 elif z != tr["zone"]:
                     old, tr["zone"] = tr["zone"], z
                     etype = "in" if (old == "outer" and z == "inner") else "out"
-                    # 너무 어린 추적의 통과는 기억해 두었다가 조건을 채우면 낸다.
-                    # 어린 채로 되돌아오면(반대 방향 통과) 둘 다 취소한다.
-                    if tr["pending"]:
-                        # 취소된 왕복은 상대 구역을 다녀온 기록으로 남기지 않는다
-                        # (남기면 추적 종료 때 추정 규칙이 반대 방향 이벤트를 만든다).
+                    if tr["pending"] and not self._mature(tr):
+                        # 조건 미달인 채로 되돌아옴 = 왕복 취소. 상대 구역을 다녀온 기록과
+                        # 좌표 이력도 돌아온 지점부터 다시 쌓는다(남기면 추적 종료 때
+                        # 추정 규칙이 이벤트를 만든다).
                         tr["pending"] = None
                         tr["visited"] = {z}
+                        tr["hist"] = deque([center], maxlen=self.hist)
                     else:
-                        tr["pending"] = etype
+                        # 대기 중인 통과가 있으면 먼저 내고(in 다음 out), 이번 통과는
+                        # 성숙했으면 바로, 아니면 통과 시각과 함께 대기시킨다.
+                        self._flush_pending(tr, tid, events)
+                        tr["pending"] = (etype, ts)
             if tr["pending"] and self._mature(tr):
-                etype, tr["pending"] = tr["pending"], None
-                self._emit(tr, tid, etype, ts, False, events)
+                self._flush_pending(tr, tid, events)
         for tid in [t for t, tr in self.tracks.items()
                     if self.frame_idx - tr["last"] > self.lost_frames]:
             tr = self.tracks.pop(tid)
             self._infer_on_lost(tr, tid, ts, events)
         return events
+
+    def _flush_pending(self, tr, tid, events):
+        """대기 중인 통과를 실제 통과 시각으로 낸다(중복 제거도 그 시각 기준)."""
+        if tr["pending"]:
+            (etype, t_cross), tr["pending"] = tr["pending"], None
+            self._emit(tr, tid, etype, t_cross, False, events)
 
     def _mature(self, tr):
         """최소 관측 수와 최다 클래스 표 수를 채웠는지."""

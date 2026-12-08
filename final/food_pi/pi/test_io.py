@@ -31,9 +31,12 @@ def write(path, text, mtime):
 
 
 def test_zone_file():
+    with tempfile.TemporaryDirectory() as d:
+        _zone_file_cases(os.path.join(d, "zone.json"))
+
+
+def _zone_file_cases(path):
     from fridge_io import ZoneFile, DEFAULT_ZONES
-    d = tempfile.mkdtemp()
-    path = os.path.join(d, "zone.json")
     log = Log()
 
     write(path, '{"outer": [0.1, null, 0.9, 0.4], "inner": [0.1, 0.6, 0.9, 0.9]}', 1000)
@@ -51,7 +54,9 @@ def test_zone_file():
                              '{"outer": [0.9, 0.1, 0.1, 0.4], "inner": [0, 0.6, 1, 1]}',
                              '{"outer": [0.1, 0.1, 0.9, 1.4], "inner": [0, 0.6, 1, 1]}',
                              '{"outer": ["a", 0.1, 0.9, 0.4], "inner": [0, 0.6, 1, 1]}',
-                             '[1, 2]', '{not json']):
+                             '[1, 2]', '{not json',
+                             '{"outer": [0.1, 0.1, 0.9, 1' + "0" * 400 + '], "inner": [0, 0.6, 1, 1]}',
+                             '{"outer": [0.1, 0.1, 0.9, NaN], "inner": [0, 0.6, 1, 1]}']):
         write(path, bad, 3000 + i)
         n = len(log.warnings)
         got = zf.poll(20.0 + 2 * i)
@@ -59,6 +64,14 @@ def test_zone_file():
 
     os.remove(path)
     check("파일이 없어도 이전 구역 유지", zf.poll(40.0) == good)
+
+    # 실패한 파일을 수정 시각이 같은 정상 파일로 바꿔치기해도 새 파일을 읽는다
+    write(path, '{"outer": [0.1, null, 0.9, 0.4], "inner": [0, 0.6, 1, 1]}', 5000)
+    zf.poll(50.0)
+    other = ([0.0, 0.0, 1.0, 0.25], [0.0, 0.75, 1.0, 1.0])
+    write(path + ".new", json.dumps({"outer": other[0], "inner": other[1]}), 5000)
+    os.replace(path + ".new", path)
+    check("같은 mtime 정상 파일로 바꿔치기 -> 새 구역", zf.poll(52.0) == other)
 
 
 def test_zones_to_px():
@@ -68,23 +81,28 @@ def test_zones_to_px():
 
 
 def test_paths():
+    with tempfile.TemporaryDirectory() as d:
+        cwd = os.getcwd()
+        os.chdir(d)
+        try:
+            _path_cases()
+        finally:
+            os.chdir(cwd)   # 임시 디렉터리를 지우기 전에 작업 디렉터리 복구
+
+
+def _path_cases():
     from fridge_io import append_jsonl, write_json_atomic
-    d = tempfile.mkdtemp()
-    cwd = os.getcwd()
-    os.chdir(d)
-    try:
-        write_json_atomic("food_result.json", {"a": 1})
-        check("디렉터리 없는 파일 이름으로 JSON 저장", json.load(open("food_result.json")) == {"a": 1})
-        check("임시 파일 남지 않음", not os.path.exists("food_result.json.tmp"))
-        append_jsonl(os.path.join("new_dir", "sub", "events.jsonl"), {"type": "in"})
-        append_jsonl(os.path.join("new_dir", "sub", "events.jsonl"), {"type": "out"})
-        with open(os.path.join("new_dir", "sub", "events.jsonl"), encoding="utf-8") as f:
-            rows = [json.loads(line) for line in f]
-        check("없는 상위 디렉터리에 이벤트 기록", rows == [{"type": "in"}, {"type": "out"}])
-        append_jsonl("events.jsonl", {"type": "in"})
-        check("디렉터리 없는 이벤트 파일 이름", os.path.exists("events.jsonl"))
-    finally:
-        os.chdir(cwd)
+    write_json_atomic("food_result.json", {"a": 1})
+    with open("food_result.json", encoding="utf-8") as f:
+        check("디렉터리 없는 파일 이름으로 JSON 저장", json.load(f) == {"a": 1})
+    check("임시 파일 남지 않음", not os.path.exists("food_result.json.tmp"))
+    append_jsonl(os.path.join("new_dir", "sub", "events.jsonl"), {"type": "in"})
+    append_jsonl(os.path.join("new_dir", "sub", "events.jsonl"), {"type": "out"})
+    with open(os.path.join("new_dir", "sub", "events.jsonl"), encoding="utf-8") as f:
+        rows = [json.loads(line) for line in f]
+    check("없는 상위 디렉터리에 이벤트 기록", rows == [{"type": "in"}, {"type": "out"}])
+    append_jsonl("events.jsonl", {"type": "in"})
+    check("디렉터리 없는 이벤트 파일 이름", os.path.exists("events.jsonl"))
 
 
 def test_food_result():

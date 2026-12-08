@@ -67,7 +67,7 @@ On the Pi, with the files in `~/fridge/` and the HEF model in `~/fridge/models/`
 
 Requires the `hailo-apps` virtual environment at `~/hailo-apps/venv_hailo_apps` (`fridge_app.py` imports `HailoInfer`, `BYTETracker`, and input/display helpers).
 
-The logic tests run anywhere with Python 3 (from the repository root):
+The logic tests need Python 3 (standard library only; no NumPy, Hailo, or camera) and Bash for `test_run_food.sh` (from the repository root):
 
 ```bash
 cd final/food_pi/pi && python3 test_logic.py && python3 test_zone.py && python3 test_io.py \
@@ -80,12 +80,12 @@ cd final/food_pi/pi && python3 test_logic.py && python3 test_zone.py && python3 
 
 The code as it ran in the demo is preserved in commit `614b25f`. Issues found in a post-publication review were fixed afterwards; **the fixes were checked only with the logic tests on a PC and have not been re-verified on the Raspberry Pi, Hailo-8L, or camera.**
 
-- **Young crossings:** A crossing seen before the track has 3 observations and 2 class votes is held as pending and counted as soon as the track meets both minimums. A track that crosses back while still young cancels it, and the cancelled round trip no longer leads to an inferred event when the track is lost; a track that never meets the minimums is still dropped as noise. The 0.8 s duplicate rule still applies.
-- **`zone.json`:** Coordinates are validated (four numbers in 0–1, `x1 < x2`, `y1 < y2`). An invalid or missing file keeps the previous (or default) zones with a warning, a failed file is not re-read until its mtime changes, and tracks are cleared only when the zones actually change.
+- **Young crossings:** A crossing seen before the track has 3 observations and 2 class votes is held as pending and counted as soon as the track meets both minimums. If the track already meets both minimums on the frame it crosses back, both crossings are counted in order (in, then out); if it crosses back before meeting them, the round trip is cancelled and no longer leads to an inferred event when the track is lost; a track that never meets the minimums is still dropped as noise. The 0.8 s duplicate rule still applies, measured from the actual crossing time of a pending crossing.
+- **`zone.json`:** Coordinates are validated (four numbers in 0–1, `x1 < x2`, `y1 < y2`). An invalid or missing file keeps the previous (or default) zones with a warning, a failed file is not re-read until it changes (modification time, inode, or size), and tracks are cleared only when the zones actually change.
 - **Output paths:** `--out-json` as a bare file name and `--events-log` in a missing directory now work (the parent directory is created only when the path has one).
 - **`run_food.sh`:** `--input=...` is recognised along with `-i` and `--input`.
-- **`tools/compare_hef.py`:** Matching is now a maximum one-to-one matching (same class, IoU ≥ 0.5), independent of detection order; the usage line shows the current path. The 100/102 figure above came from the earlier greedy matching and was not re-run.
-- **`hef_compile/compile_cpu.sh`:** The work and transfer paths (and image) come from arguments or environment variables, defaulting to the paths of the original run; the compile steps and options are unchanged.
+- **`tools/compare_hef.py`:** Matching is now a maximum one-to-one matching (same class, IoU ≥ 0.5), independent of detection order; the usage line shows the current path. The 100/102 figure above (submission summary) was not re-measured with the new matching.
+- **`hef_compile/compile_cpu.sh`:** The work and transfer paths come from arguments or environment variables, defaulting to the paths of the original run; the compiler image tag, compile steps, and options stay fixed.
 - **Tests:** Added cases for the 8/9-frame boundary, re-counting after the 0.8 s window, class voting, pending crossings, invalid `zone.json`, output paths, the `food_result.json` content, `compare_hef` matching, and `run_food.sh` input detection. The file I/O and JSON building moved from `fridge_app.py` to `fridge_io.py` so they can be tested without Hailo.
 
 ---

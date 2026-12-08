@@ -6,12 +6,12 @@ set -o noclobber
 #   WORK     작업 폴더. model/best.onnx, calib/*.jpg(1024장), engine/docker/docker,
 #            docker.sock 이 있어야 하고, s_compile_cpu/ 가 아직 없어야 한다.
 #   TRANSFER 결과 HEF(fridge15_v5s_yolov8s_h8l.hef)를 복사할 폴더. 같은 이름 파일이 있으면 멈춘다.
-# 인자 대신 환경변수 HEF_WORK, HEF_TRANSFER, HEF_IMAGE 로도 줄 수 있다.
-# 기본값은 2026-11-14 실제 컴파일 때의 경로다.
+# 인자 대신 환경변수 HEF_WORK, HEF_TRANSFER 로도 줄 수 있다. 기본값은 2026-11-14 실제 컴파일 때의 경로다.
+# 컴파일 도구 이미지는 기록과 같게 고정한다.
 work=${1:-${HEF_WORK:-/root/fridge15_v5s_hef.AFk07b}}
 transfer=${2:-${HEF_TRANSFER:-/mnt/c/fridge_project/hef_compile_20261114}}
 docker=("$work/engine/docker/docker" "--host=unix://$work/docker.sock")
-image=${HEF_IMAGE:-hailo8_ai_sw_suite_2025-10:1}
+image=hailo8_ai_sw_suite_2025-10:1
 archive="$transfer/suite_verified_size.zip"
 
 ids=$("${docker[@]}" run --network none --pull never --entrypoint /bin/sh "$image" -c 'printf "%s:%s" "$(id -u)" "$(id -g)"')
